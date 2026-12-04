@@ -361,6 +361,48 @@ body.host .link-btn { color: var(--gold); }
 .host-totals td .who-cell span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 380px) { .host-totals table { font-size: .82rem; } .host-totals td, .host-totals th { padding-left: 3px; padding-right: 3px; } .host-totals .avatar { width: 22px; height: 22px; } }
 #gateCancelBtn[hidden] { display: none; }
+#muteBtn[hidden] { display: none !important; }
+.toolbar #shuffleBtn { grid-column: 1 / -1; }
+/* ---- Confirm player switch ---- */
+#switchModal { z-index: 120; }
+.switch-modal { text-align: center; }
+.switch-face { display: flex; justify-content: center; margin: 4px 0 10px; }
+.switch-face .avatar { width: 84px; height: 84px; font-size: 36px; border-width: 3px; }
+.switch-q { font-size: 1.3rem; font-weight: 900; line-height: 1.25; margin: 0 0 6px; }
+.switch-q b { color: var(--gold); }
+.switch-note { color: var(--muted); font-weight: 700; margin: 0 0 6px; }
+.switch-modal .row .btn { flex: 1 1 0; white-space: normal; }
+/* ---- My Gelt inventory ---- */
+.gelt-modal { position: relative; max-height: min(86vh, 760px); overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: center; }
+.gelt-close { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--card-border); background: rgba(255,255,255,.08); color: #fff; font-size: 18px; font-weight: 900; cursor: pointer; }
+.gelt-who { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 10px; }
+.gelt-who .avatar { width: 72px; height: 72px; font-size: 30px; border-width: 3px; }
+.gelt-who .gname { font-size: 1.5rem; font-weight: 900; }
+.gelt-who .gtotal { font-size: 1.05rem; font-weight: 800; color: var(--muted); }
+.gelt-who .gtotal b { color: var(--gold); font-size: 1.6rem; }
+.gelt-switch { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -4px 8px; scrollbar-width: none; }
+.gelt-switch::-webkit-scrollbar { display: none; }
+.gelt-switch button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid var(--card-border); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.gelt-switch button.sel { background: linear-gradient(135deg, #fff3b0, var(--gold)); color: var(--navy); border-color: transparent; }
+.gelt-switch .avatar { width: 30px; height: 30px; font-size: 13px; }
+.gelt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; text-align: left; }
+.gcard {
+  position: relative; border-radius: 14px; padding: 12px 12px 10px; min-height: 92px; color: #fff; overflow: hidden;
+  background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 6px 14px rgba(0,0,0,.3);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.gcard::after { content: ''; position: absolute; right: -18px; top: -18px; width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,.14); }
+.gcard .gtop { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: .95rem; line-height: 1.15; position: relative; z-index: 1; }
+.gcard .gemo { font-size: 1.4rem; }
+.gcard .gbottom { display: flex; align-items: baseline; justify-content: space-between; position: relative; z-index: 1; }
+.gcard .gamt { font-size: 1.45rem; font-weight: 900; }
+.gcard .gcount { font-size: .85rem; font-weight: 900; background: rgba(0,0,0,.25); border-radius: 999px; padding: 2px 8px; }
+.gelt-sub { margin: 14px 0 6px; font-weight: 900; color: var(--sky); letter-spacing: .1em; text-transform: uppercase; font-size: .78rem; }
+.gelt-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.gelt-cards span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--card-border); font-weight: 800; }
+.gelt-cards span b { color: var(--gold); }
+.gelt-empty { color: var(--muted); font-weight: 800; margin: 18px 0 6px; }
+.gelt-empty[hidden], .gelt-sub[hidden] { display: none; }
 .selfie-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 4px; }
 .selfie-btn {
   display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 16px 6px 6px;
@@ -637,7 +679,8 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       <span class="live-pill" id="livePill" hidden>⚪ Connecting…</span>
       <button class="btn player-chip" id="playerChip" type="button" title="Choose who is spinning">🎯 <span id="playerName">Pick a player</span></button>
       <button class="btn" id="musicBtn" type="button" aria-pressed="true" title="Background music on / off">🎵 Music on</button>
-      <button class="btn" id="muteBtn" type="button" aria-pressed="false" title="Mute / unmute sound effects">🔊 Sound on</button>
+      <button class="btn" id="muteBtn" type="button" aria-pressed="false" title="Mute / unmute sound effects" hidden>🔊 Sound on</button>
+      <button class="btn gelt-btn" id="geltBtn" type="button" title="See everything you've won">🪙 My Gelt</button>
       <button class="btn host-only" id="shuffleBtn" type="button" title="Shuffle slice order">🔀 Shuffle</button>
     </div>
   </header>
@@ -808,6 +851,33 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       <button class="btn" id="gateCancelBtn" type="button" hidden>Cancel</button>
       <button class="btn gold" id="playBtn" type="button">Let's play! ✡</button>
     </div></div>
+  </div>
+</div>
+
+<!-- ===================== CONFIRM PLAYER SWITCH ===================== -->
+<div class="modal-backdrop" id="switchModal" aria-hidden="true">
+  <div class="modal switch-modal" role="dialog" aria-modal="true" aria-labelledby="switchTitle">
+    <div class="switch-face" id="switchFace" aria-hidden="true"></div>
+    <p class="switch-q" id="switchTitle">Are you sure you want to spin as <b id="switchName"></b>?</p>
+    <p class="switch-note">Their wins will go on their name.</p>
+    <div class="modal-actions"><div class="row">
+      <button class="btn" id="switchNo" type="button">Cancel</button>
+      <button class="btn gold" id="switchYes" type="button">Yes, spin as them</button>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===================== MY GELT (inventory) ===================== -->
+<div class="modal-backdrop" id="geltModal" aria-hidden="true">
+  <div class="modal gelt-modal" role="dialog" aria-modal="true" aria-labelledby="geltTitle">
+    <button class="gelt-close" id="geltClose" type="button" aria-label="Close">✕</button>
+    <p class="label" id="geltTitle">🪙 My Gelt</p>
+    <div class="gelt-who" id="geltWho"></div>
+    <div class="gelt-switch" id="geltSwitch" aria-label="Pick a player"></div>
+    <div class="gelt-grid" id="geltGrid"></div>
+    <p class="gelt-sub" id="geltCardsLabel">Special cards</p>
+    <div class="gelt-cards" id="geltCards"></div>
+    <p class="gelt-empty" id="geltEmpty" hidden>No prizes yet. Give it a spin! 🎲</p>
   </div>
 </div>
 
@@ -2035,6 +2105,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     historyList.textContent = '';
     historyBadge.textContent = state.history.length;
     renderHostTotals();
+    if (typeof renderGelt === 'function') renderGelt();
 
     if (!state.history.length) {
       const li = document.createElement('li');
@@ -2182,11 +2253,34 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       n.append(makeAvatar(p.name), nm);
       const t = document.createElement('span'); t.textContent = sel ? '🎯' : '';
       b.append(n, t);
-      b.addEventListener('click', () => { setPlayer(p.name); togglePlayers(false); toast(`🎯 Now spinning for ${p.name}`); });
+      b.addEventListener('click', () => askSwitch(p.name));
       li.appendChild(b);
       ul.appendChild(li);
     });
   }
+  // Switching who's spinning needs a second "Yes" so it never happens by accident
+  let switchTarget = null;
+  function askSwitch(name) {
+    if (state.player && state.player.toLowerCase() === name.toLowerCase()) { togglePlayers(false); return; }
+    switchTarget = name;
+    togglePlayers(false);
+    $('switchName').textContent = name;
+    $('switchYes').textContent = `Yes, spin as ${name}`;
+    const f = $('switchFace'); f.textContent = ''; f.appendChild(makeAvatar(name));
+    const m = $('switchModal'); m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
+    setTimeout(() => $('switchNo').focus(), 50);
+  }
+  function closeSwitch() { const m = $('switchModal'); m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); switchTarget = null; }
+  $('switchNo').addEventListener('click', closeSwitch);
+  $('switchModal').addEventListener('click', (e) => { if (e.target === $('switchModal')) closeSwitch(); });
+  $('switchYes').addEventListener('click', () => {
+    const name = switchTarget;
+    closeSwitch();
+    if (!name) return;
+    setPlayer(name);
+    toast(`🎯 Now spinning for ${name}`);
+  });
+
   function togglePlayers(open) {
     const panel = $('playersPanel');
     const show = open === undefined ? panel.hidden : open;
@@ -2271,6 +2365,95 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     try { pendingSelfie = await shrinkPhoto(f); showSelfiePreview(pendingSelfie); }
     catch (err) { console.error(err); pendingSelfie = null; showSelfiePreview(null); toast('Couldn’t use that photo. Try again or skip it'); }
   });
+
+  /* ---- 🪙 My Gelt: everything one player has won ---- */
+  const GELT_COLORS = [
+    [/amazon/i, '#ff9900', '#b35c00'], [/target/i, '#e0232e', '#8f0f17'], [/dick/i, '#1f7a4d', '#0d4a2c'],
+    [/cvs/i, '#cc2b2b', '#7d1414'], [/trader/i, '#b5462f', '#6e2416'], [/marshalls|tj\s*maxx/i, '#2c5fb8', '#173a78'],
+    [/starbucks/i, '#1e7a5a', '#0b4734'], [/dunkin/i, '#f06aa5', '#c2410c'], [/wild/i, '#f5c542', '#b8860b']
+  ];
+  let geltFor = null;
+  function geltData(name) {
+    const key = String(name || '').trim().toLowerCase();
+    const wins = state.history.filter(h => (h.name || '').trim().toLowerCase() === key);
+    const stores = new Map(), cards = new Map();
+    let total = 0;
+    wins.forEach(h => {
+      const v = prizeValue(h.text);
+      total += v;
+      if (v) {
+        const store = String(h.text).replace(/\s*\$\s*\d+(?:\.\d+)?\s*$/, '').replace(/\s*\d+(?:\.\d+)?\s*\$\s*$/, '').trim();
+        const g = stores.get(store) || { store, count: 0, total: 0, text: h.text };
+        g.count++; g.total += v; stores.set(store, g);
+      } else cards.set(h.text, (cards.get(h.text) || 0) + 1);
+    });
+    return { total, wins: wins.length, stores: [...stores.values()].sort((a, b) => b.total - a.total), cards: [...cards.entries()] };
+  }
+  function renderGelt() {
+    const modalEl = $('geltModal');
+    if (!modalEl.classList.contains('open')) return;
+    const names = state.players.map(p => p.name);
+    state.history.forEach(h => { if (h.name && !names.some(n => n.toLowerCase() === h.name.toLowerCase())) names.push(h.name); });
+    if (!geltFor || !names.some(n => n.toLowerCase() === geltFor.toLowerCase())) geltFor = state.player || names[0] || null;
+    // switcher
+    const sw = $('geltSwitch'); sw.textContent = '';
+    names.forEach(n => {
+      const b = document.createElement('button'); b.type = 'button';
+      if (geltFor && n.toLowerCase() === geltFor.toLowerCase()) b.className = 'sel';
+      const t = document.createElement('span'); t.textContent = n;
+      b.append(makeAvatar(n), t);
+      b.addEventListener('click', () => { geltFor = n; renderGelt(); });
+      sw.appendChild(b);
+    });
+    sw.hidden = names.length < 2;
+    // header
+    const who = $('geltWho'); who.textContent = '';
+    if (!geltFor) { $('geltGrid').textContent = ''; $('geltCards').textContent = ''; $('geltCardsLabel').hidden = true; $('geltEmpty').hidden = false; $('geltEmpty').textContent = 'No players yet. Sign in to start!'; return; }
+    const d = geltData(geltFor);
+    const nm = document.createElement('div'); nm.className = 'gname'; nm.textContent = geltFor;
+    const tot = document.createElement('div'); tot.className = 'gtotal';
+    tot.append('Total won: ');
+    const b = document.createElement('b'); b.textContent = '$' + d.total; tot.appendChild(b);
+    who.append(makeAvatar(geltFor), nm, tot);
+    // gift card tiles
+    const grid = $('geltGrid'); grid.textContent = '';
+    d.stores.forEach(g => {
+      const col = GELT_COLORS.find(([re]) => re.test(g.store)) || [null, '#3c6ff0', '#1e3fa8'];
+      const c = document.createElement('div'); c.className = 'gcard';
+      c.style.setProperty('--c1', col[1]); c.style.setProperty('--c2', col[2]);
+      const top = document.createElement('div'); top.className = 'gtop';
+      const e = document.createElement('span'); e.className = 'gemo'; e.textContent = iconFor(g.text);
+      const sn = document.createElement('span'); sn.textContent = g.store;
+      top.append(e, sn);
+      const bot = document.createElement('div'); bot.className = 'gbottom';
+      const amt = document.createElement('span'); amt.className = 'gamt'; amt.textContent = '$' + g.total;
+      bot.appendChild(amt);
+      if (g.count > 1) { const ct = document.createElement('span'); ct.className = 'gcount'; ct.textContent = '×' + g.count; bot.appendChild(ct); }
+      c.append(top, bot);
+      grid.appendChild(c);
+    });
+    // special cards
+    const cardsEl = $('geltCards'); cardsEl.textContent = '';
+    d.cards.forEach(([text, n]) => {
+      const sp = document.createElement('span');
+      sp.append(withIcon(text));
+      if (n > 1) { const bb = document.createElement('b'); bb.textContent = ' ×' + n; sp.appendChild(bb); }
+      cardsEl.appendChild(sp);
+    });
+    $('geltCardsLabel').hidden = !d.cards.length;
+    $('geltEmpty').hidden = d.wins > 0;
+    $('geltEmpty').textContent = `No prizes yet for ${geltFor}. Give it a spin! 🎲`;
+  }
+  function openGelt() {
+    geltFor = state.player || geltFor;
+    togglePlayers(false);
+    const m = $('geltModal'); m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
+    renderGelt();
+  }
+  function closeGelt() { const m = $('geltModal'); m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
+  $('geltBtn').addEventListener('click', openGelt);
+  $('geltClose').addEventListener('click', closeGelt);
+  $('geltModal').addEventListener('click', (e) => { if (e.target === $('geltModal')) closeGelt(); });
 
   async function addPlayer(name, photo) {
     const existing = state.players.find(p => p.name.toLowerCase() === name.toLowerCase());
