@@ -335,6 +335,15 @@ body.host .link-btn { color: var(--gold); }
   box-shadow: 0 16px 40px rgba(0,0,0,.55);
 }
 .players-panel[hidden] { display: none; }
+/* Host-only running totals */
+.host-totals { margin: 10px 0 14px; padding: 12px; border-radius: 14px; background: rgba(245,197,66,.08); border: 1px solid rgba(245,197,66,.45); }
+.host-totals h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.host-totals h3 span { color: var(--gold); margin-left: 6px; }
+.host-totals table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.host-totals th { text-align: left; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px; }
+.host-totals td { padding: 8px 6px; border-top: 1px solid rgba(140,200,255,.15); font-weight: 800; vertical-align: top; }
+.host-totals td.cards { font-weight: 700; color: var(--muted); font-size: .85rem; }
+.host-totals td.money, .host-totals th:last-child { text-align: right; color: var(--gold); white-space: nowrap; }
 .pp-title { margin: 0 0 8px; font-weight: 900; }
 .pp-title span { color: var(--muted); font-weight: 700; font-size: .8rem; margin-left: 6px; }
 .pp-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -493,9 +502,23 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   header.topbar { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 10px; }
   .brand { justify-content: center; text-align: center; }
   .brand .menorah { width: 56px; height: 40px; }
-  .toolbar { width: 100%; }
-  .toolbar .btn { flex: 1 1 0; }
-  .layout { gap: 18px; }
+  /* even 2-column grid so the buttons line up evenly */
+  .toolbar { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .toolbar > * { width: 100%; min-width: 0; justify-content: center; text-align: center; }
+  .toolbar .btn { flex: none; }
+  /* menorah sits in the top-left corner, mirroring the Players tab, so the title is truly centered */
+  .menorah-btn { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); z-index: 45; }
+  .players-tab { position: absolute; }
+  .brand { justify-content: center; }
+  .brand > div, .brand h1 { text-align: center; }
+  /* ticker: number badge pinned left so the prize name sits dead center */
+  .ticker { width: 100%; padding: 10px 58px; }
+  .ticker .num { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); }
+  .layout { gap: 18px; grid-template-columns: minmax(0, 1fr); }
+  /* nothing may push the page wider than the phone (long host buttons used to) */
+  .layout > *, .panel, .stage, .host-tools { min-width: 0; max-width: 100%; }
+  .panel .btn, .host-tools .btn { white-space: normal; text-align: center; line-height: 1.2; }
+  .host-bar { flex-wrap: wrap; }
   .wheel-wrap { width: 92vw; max-width: 780px; }
   textarea.field { min-height: 240px; }
   .history-list { grid-template-columns: minmax(0, 1fr); }
@@ -639,6 +662,10 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 
       <div class="host-only host-tools">
       <div class="host-bar">🔑 Host mode: only you see these controls <button class="btn small" id="exitHostBtn" type="button">Exit host mode</button></div>
+      <div class="host-totals" id="hostTotals">
+        <h3>💰 Running totals <span id="hostGrand"></span></h3>
+        <table><thead><tr><th>Player</th><th>Spins</th><th>Cards</th><th>Total</th></tr></thead><tbody id="hostTotalsBody"></tbody></table>
+      </div>
       <div class="live-host" id="liveHost" hidden>
         <p class="small-note">Changes here update every phone. Edit the list, then tap Save.</p>
         <button class="btn blue" id="saveLiveBtn" type="button">💾 Save this list to the live wheel</button>
@@ -1936,6 +1963,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     board.textContent = '';
     historyList.textContent = '';
     historyBadge.textContent = state.history.length;
+    renderHostTotals();
 
     if (!state.history.length) {
       const li = document.createElement('li');
@@ -1982,6 +2010,43 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     });
   }
 
+  // Host only: every player's running total, number of spins and card prizes
+  function renderHostTotals() {
+    const body = $('hostTotalsBody');
+    if (!body) return;
+    const people = new Map();
+    const add = (name) => {
+      const key = name.trim().toLowerCase();
+      if (!people.has(key)) people.set(key, { name: name.trim(), spins: 0, total: 0, cards: {} });
+      return people.get(key);
+    };
+    (state.players || []).forEach(pl => add(pl.name || pl));
+    (state.history || []).forEach(h => {
+      if (!h.name) return;
+      const p = add(h.name);
+      p.spins++;
+      p.total += prizeValue(h.text);
+      if (!prizeValue(h.text)) { const k = withIcon(h.text); p.cards[k] = (p.cards[k] || 0) + 1; }
+    });
+    const rows = [...people.values()].sort((a, b) => b.total - a.total || b.spins - a.spins || a.name.localeCompare(b.name));
+    body.textContent = '';
+    let grand = 0;
+    rows.forEach(p => {
+      grand += p.total;
+      const tr = document.createElement('tr');
+      const cards = Object.entries(p.cards).map(([k, n]) => n > 1 ? `${k} ×${n}` : k).join(', ') || '—';
+      [[p.name, ''], [String(p.spins), ''], [cards, 'cards'], ['$' + p.total, 'money']].forEach(([t, cls]) => {
+        const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    if (!rows.length) {
+      const tr = document.createElement('tr'); const td = document.createElement('td');
+      td.colSpan = 4; td.className = 'cards'; td.textContent = 'No players yet.'; tr.appendChild(td); body.appendChild(tr);
+    }
+    $('hostGrand').textContent = '· $' + grand + ' given out';
+  }
+
   /* ---------------- 9b. PLAYERS (shared by everyone) ----------------
      Everyone who signs in goes into ONE shared Players list (stored in the
      live game, so every phone sees it). Tap the menorah to add more people.
@@ -2019,6 +2084,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     renderPlayers();
   }
   function renderPlayers() {
+    renderHostTotals();
     const ul = $('playersList');
     if (!ul) return;
     ul.textContent = '';
