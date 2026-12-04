@@ -268,6 +268,8 @@ kbd {
   min-height: 48px; padding: 6px 4px; font-weight: 900; font-size: .8rem; letter-spacing: .02em;
 }
 .agree input { width: 26px; height: 26px; flex: 0 0 auto; accent-color: var(--gold); cursor: pointer; }
+.gate-welcome { margin-bottom: 2px; }
+.gate-credit { margin: 0 0 12px; font-size: .72rem; font-weight: 700; color: var(--muted); font-style: italic; letter-spacing: .02em; }
 .gate-q { margin: 0 0 12px; font-size: 1.35rem; font-weight: 900; }
 .name-input { font-size: 18px; text-align: center; min-height: 52px; margin-bottom: 6px; }
 .live-host { display: flex; flex-direction: column; gap: 8px; }
@@ -651,7 +653,8 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 <div class="modal-backdrop" id="nameGate" aria-hidden="true">
   <div class="modal" id="nameForm" role="dialog" aria-modal="true" aria-labelledby="gateTitle" autocomplete="off">
     <div class="icon" aria-hidden="true">🕎</div>
-    <p class="label" id="gateTitle">Welcome to Chanukah Bingo!</p>
+    <p class="label gate-welcome" id="gateTitle">Welcome to Chanukah Bingo 2026</p>
+    <p class="gate-credit">Designed by Kobe.</p>
     <p class="gate-q">What's your name?</p>
     <label for="nameInput" class="sr-only">Your name</label>
     <input class="field name-input" id="nameInput" type="text" maxlength="20" placeholder="Type your name" enterkeyhint="go" autocapitalize="words" autocorrect="off" />
