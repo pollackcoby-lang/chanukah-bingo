@@ -387,6 +387,16 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 .modal-backdrop.open .modal { transform: scale(1) translateY(0); }
 .modal .icon { font-size: 3rem; line-height: 1; color: var(--gold); animation: bounce 1.2s ease infinite; }
 @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.gift-badge {
+  width: 96px; height: 96px; margin: 0 auto 4px; border-radius: 24px;
+  display: grid; place-items: center; font-size: 54px; line-height: 1;
+  background: linear-gradient(135deg, #ffffff, #dbeaff);
+  border: 3px solid var(--gold);
+  box-shadow: 0 8px 20px rgba(0,0,0,.35), inset 0 -6px 12px rgba(30,79,216,.15);
+  animation: badge-pop .6s cubic-bezier(.2,1.6,.4,1);
+}
+@keyframes badge-pop { from { transform: scale(.3) rotate(-20deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+.ticker .emo { font-size: 1.3em; line-height: 1; }
 .modal .label { margin: 10px 0 4px; color: var(--sky); font-weight: 900; letter-spacing: .14em; text-transform: uppercase; font-size: .82rem; }
 .modal .prize {
   margin: 0 0 6px; font-size: clamp(1.6rem, 6vw, 2.4rem); font-weight: 900; line-height: 1.15;
@@ -642,7 +652,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 <!-- ===================== WINNER MODAL ===================== -->
 <div class="modal-backdrop" id="modal" aria-hidden="true">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalLabel">
-    <div class="icon" aria-hidden="true">✡</div>
+    <div class="gift-badge" id="giftBadge" aria-hidden="true"><span id="giftEmoji">🎁</span></div>
     <p class="label" id="modalLabel">Mazel tov! You won</p>
     <p class="prize" id="modalPrize">—</p>
     <p class="spot" id="modalSpot"></p>
@@ -1288,8 +1298,8 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 
     // --- Center hub ring with Star of David (SPIN button sits on top)
     ctx.beginPath();
-    ctx.arc(c, c, R * 0.25, 0, TAU);
-    const hub = ctx.createRadialGradient(c, c, R * 0.1, c, c, R * 0.25);
+    ctx.arc(c, c, R * 0.13, 0, TAU);              // small hub: the dreidel sits on top and overlaps it
+    const hub = ctx.createRadialGradient(c, c, R * 0.04, c, c, R * 0.13);
     hub.addColorStop(0, '#0f2f8f'); hub.addColorStop(1, '#081a55');
     ctx.fillStyle = hub; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = GOLD; ctx.stroke();
@@ -1369,7 +1379,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     if (idx === tickerIdx && text === tickerText && win === tickerWin) return;
     tickerIdx = idx; tickerText = text; tickerWin = win;
     tickerNum.textContent = idx >= 0 ? `#${idx + 1}` : '#—';
-    tickerName.textContent = idx >= 0 ? text : 'Add prizes to start';
+    tickerName.textContent = idx >= 0 ? withIcon(text) : 'Add prizes to start';
     tickerEl.classList.toggle('win', win);
   }
 
@@ -1780,6 +1790,9 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     const isMe = !name || name === state.player;
     $('modalLabel').textContent = isMe ? `Mazel tov${name ? ', ' + name : ''}! You won` : `Mazel tov! ${name} won`;
     modalPrize.textContent = text;
+    const badge = $('giftBadge');
+    $('giftEmoji').textContent = iconFor(text);
+    badge.style.animation = 'none'; void badge.offsetWidth; badge.style.animation = '';   // replay the pop
     modalSpot.textContent = `Spot #${idx + 1} of ${state.prizes.length}`;
     liveRegion.textContent = `${isMe ? 'You' : name} won: ${text}`;
     lastFocus = document.activeElement;
@@ -1821,6 +1834,18 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     renderHistory();
   }
 
+  // Emoji for each kind of prize (generic icons, not store logos)
+  const PRIZE_ICONS = [
+    [/amazon/i, '📦'], [/target/i, '🎯'], [/dick/i, '⚽'], [/cvs/i, '💊'],
+    [/trader/i, '🥕'], [/marshall|tj ?maxx/i, '🛍️'], [/starbucks/i, '☕'], [/dunkin/i, '🍩'],
+    [/wild/i, '🃏'], [/give/i, '🎁'], [/swipe/i, '🔄'], [/lose/i, '😬']
+  ];
+  function iconFor(text) {
+    const hit = PRIZE_ICONS.find(([re]) => re.test(String(text)));
+    return hit ? hit[1] : '🎁';
+  }
+  const withIcon = (t) => iconFor(t) + ' ' + t;
+
   const prizeValue = (t) => {
     const m = String(t).match(/(\d+(?:\.\d+)?)\s*\$|\$\s*(\d+(?:\.\d+)?)/);
     return m ? parseFloat(m[1] || m[2]) : 0;
@@ -1861,7 +1886,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = medals[i] || String(i + 1);
       const mid = document.createElement('div');
       const who = document.createElement('div'); who.className = 'who'; who.textContent = p.name;
-      const what = document.createElement('div'); what.className = 'what'; what.textContent = p.prizes.join(' · ');
+      const what = document.createElement('div'); what.className = 'what'; what.textContent = p.prizes.map(withIcon).join(' · ');
       mid.append(who, what);
       const amt = document.createElement('span'); amt.className = 'amt'; amt.textContent = p.total ? '$' + p.total : '';
       li.append(rank, mid, amt);
@@ -1871,7 +1896,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     state.history.slice(0, 20).forEach(h => {
       const li = document.createElement('li');
       const who = document.createElement('span'); who.className = 'who'; who.textContent = h.name || 'Someone';
-      const txt = document.createElement('span'); txt.className = 'txt'; txt.textContent = h.text; txt.title = h.text;
+      const txt = document.createElement('span'); txt.className = 'txt'; txt.textContent = withIcon(h.text); txt.title = h.text;
       const time = document.createElement('span'); time.className = 'time';
       time.textContent = new Date(h.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       li.append(who, txt, time);
