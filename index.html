@@ -2017,11 +2017,29 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   function seedGame() {
     if (seeding || !isHost()) return;
     seeding = true;
-    hostWrite({ prizes: toPrizeObj(SAMPLE_PRIZES), rot: 0, spin: null }, 'Live game created with all 100 spots 🕎')
+    hostWrite({ prizes: toPrizeObj(SAMPLE_PRIZES), rot: 0, spin: null, round: newRound() }, 'Live game created with all 100 spots 🕎')
       .finally(() => { seeding = false; });
   }
 
+  /* Each restart starts a new "round". When the round changes, every phone
+     forgets its name and shows the sign-in (name + terms) again. */
+  const ROUND_KEY = 'chanukahBingo.round.v1';
+  const newRound = () => 'r' + Date.now().toString(36);
+  function checkRound(g) {
+    if (!g) return;
+    const round = g.round || 'r0';
+    const mine = readStore(ROUND_KEY, null);
+    if (mine === round) return;
+    writeStore(ROUND_KEY, round);
+    if (mine === null && !state.player) return;        // brand-new visitor: sign-in is already showing
+    setPlayer('');
+    $('agreeBox').checked = false;
+    if (!nameGate.classList.contains('open')) openNameGate();
+    if (mine !== null) toast('🔄 New game! Please sign in again');
+  }
+
   function onGame(g) {
+    checkRound(g);
     if (!g || !g.prizes) seedGame();
     live.game = g;
     const sp = g && g.spin;
@@ -2356,7 +2374,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   });
   confirmTap($('restartBtn'), '⚠️ Tap again to restart everything', () => {
     if (live.on) {
-      hostWrite({ prizes: toPrizeObj(SAMPLE_PRIZES), history: null, spin: null }, '🔄 Game restarted: 100 spots, empty leaderboard');
+      hostWrite({ prizes: toPrizeObj(SAMPLE_PRIZES), history: null, spin: null, round: newRound() }, '🔄 Game restarted: 100 spots, empty leaderboard');
       return;
     }
     state.winIdx = null;
