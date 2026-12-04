@@ -561,6 +561,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       <div class="panel-actions">
         <button class="btn gold" id="sampleBtn" type="button">✨ Load Bingo prizes (100)</button>
         <button class="btn danger" id="clearAllBtn" type="button">Clear all</button>
+        <button class="btn gold wide" id="restartBtn" type="button">🔄 Restart game (100 spots + clear leaderboard)</button>
         <button class="btn blue wide" id="shareBtn" type="button">🔗 Copy Shareable Link</button>
       </div>
       <p class="small-note">The wheel updates as you type, and everything is saved automatically in this browser. The shareable link carries your whole prize list, so you can text it to a phone and it loads automatically.</p>
@@ -760,8 +761,17 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   /* ---------------- LIVE GAME SETTINGS ----------------
      Paste the Firebase web config here to make every phone share one live wheel.
      Leave it as null and the game runs on this device only. */
-  const FIREBASE_CONFIG = null;
-  const HOST_UID = '';            // the host's Firebase user ID (only they can reset/edit)
+  const FIREBASE_CONFIG = {
+    // Firebase web keys are public by design; the database rules protect the game.
+    apiKey: 'AIzaSyBCoySjEGousJA6WhjmRHzE_UF9oaRWAVE',
+    authDomain: 'chanukah-bingo.firebaseapp.com',
+    databaseURL: 'https://chanukah-bingo-default-rtdb.firebaseio.com',
+    projectId: 'chanukah-bingo',
+    storageBucket: 'chanukah-bingo.firebasestorage.app',
+    messagingSenderId: '734472765755',
+    appId: '1:734472765755:web:9349f39971c92e90d3f71e'
+  };
+  const HOST_EMAIL = 'pollackcoby@gmail.com';   // only this Google account can reset/edit
   const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
   const NAME_KEY = 'chanukahBingo.name.v1';
 
@@ -1506,7 +1516,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     if (live.on) {
       const a = state.prizes.slice();
       for (let i = a.length - 1; i > 0; i--) { const j = fairInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-      hostWrite({ prizes: a }, 'Shuffled the live wheel 🔀');
+      hostWrite({ prizes: toPrizeObj(a), spin: null }, 'Shuffled the live wheel 🔀');
       return;
     }
     const n = state.prizes.length;
@@ -1806,6 +1816,24 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   const live = { on: false, db: null, fb: null, game: null, offset: 0, lastSpinId: null, auth: null, user: null };
 
   const serverNow = () => Date.now() + live.offset;
+  /* Database layout (so the security rules can protect it):
+       game/prizes   { s000: "Amazon $10", s001: ..., }  each spot is its own entry
+       game/history  { <key>: {name, text, time} }        wins only ever get added
+       game/spin     the current spin (everyone plays it in sync)
+       game/rot      where the wheel is resting                                   */
+  const prizeEntries = (v) => {
+    if (Array.isArray(v)) return v.map((t, i) => ({ key: 's' + String(i).padStart(3, '0'), text: t })).filter(e => e.text != null);
+    if (v && typeof v === 'object') return Object.keys(v).sort().map(k => ({ key: k, text: v[k] }));
+    return [];
+  };
+  const toPrizeObj = (list) => {
+    const o = {};
+    list.slice(0, MAX_SPOTS).forEach((t, i) => { o['s' + String(i).padStart(3, '0')] = t; });
+    return o;
+  };
+  const historyFrom = (v) => (v && typeof v === 'object' ? Object.values(v) : [])
+    .filter(h => h && typeof h.text === 'string')
+    .sort((a, b) => b.time - a.time);
   const asArray = (v) => Array.isArray(v) ? v.filter(x => x != null) : (v && typeof v === 'object' ? Object.values(v) : []);
 
   function setLivePill(text, on) {
@@ -1817,8 +1845,8 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 
   function showLiveState() {
     const g = live.game;
-    const prizes = g ? asArray(g.prizes) : [];
-    state.history = g ? asArray(g.history) : [];
+    const prizes = g ? prizeEntries(g.prizes).map(e => e.text) : [];
+    state.history = g ? historyFrom(g.history) : [];
     if (g && typeof g.rot === 'number') state.rotation = g.rot;
     applyLines(prizes, { writeBox: true });
     renderHistory();
@@ -1831,7 +1859,17 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     $('hint').textContent = touch ? 'Tap SPIN · every spot has an equal chance' : 'Click SPIN or press Space · every spot has an equal chance';
   }
 
+  // If the database is empty, the host's device creates the game with all 100 spots
+  let seeding = false;
+  function seedGame() {
+    if (seeding || !isHost()) return;
+    seeding = true;
+    hostWrite({ prizes: toPrizeObj(SAMPLE_PRIZES), rot: 0, spin: null }, 'Live game created with all 100 spots 🕎')
+      .finally(() => { seeding = false; });
+  }
+
   function onGame(g) {
+    if (!g || !g.prizes) seedGame();
     live.game = g;
     const sp = g && g.spin;
     if (sp && sp.id !== live.lastSpinId) {
@@ -1860,7 +1898,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     const before = asArray(sp.prizes);
     state.winIdx = null;
     applyLines(before, { writeBox: true });
-    state.history = asArray(live.game && live.game.history);
+    state.history = historyFrom(live.game && live.game.history);
     const n = before.length;
     const arc = TAU / n;
     spinPlan = {
@@ -1877,50 +1915,48 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   async function liveSpin() {
     ensureAudio();
     const me = state.player;
-    let reason = '';
+    const g = live.game;
+    const now = serverNow();
+    if (!g) { toast('The host hasn’t started the game yet'); return; }
+    if (g.spin && now < g.spin.startedAt + g.spin.duration + 1500) { toast('Someone else is spinning. Wait your turn!'); return; }
+    const entries = prizeEntries(g.prizes);
+    const n = entries.length;
+    if (n === 0) { toast('Every prize has been won! 🎉'); return; }
+    if (n === 1) { toast(`Only one spot left: ${entries[0].text}`); return; }
+
+    // Fair pick (1/N each) and a landing point inside that slice
+    const arc = TAU / n;
+    const winnerIdx = fairInt(n);
+    const offset = 0.15 + fairFloat() * 0.7;
+    const start = typeof g.rot === 'number' ? g.rot : 0;
+    const desired = mod(POINTER_ANGLE - (winnerIdx + offset) * arc, TAU);
+    const target = start + (4 + fairInt(3)) * TAU + mod(desired - mod(start, TAU), TAU);
+    const win = entries[winnerIdx];
+    const histKey = 'h' + now.toString(36) + fairInt(1e9).toString(36);
+    const spinId = now.toString(36) + '-' + fairInt(1e9).toString(36);
+
     spinBtn.disabled = true;
     try {
-      const res = await live.fb.runTransaction(live.fb.ref(live.db, 'game'), (cur) => {
-        if (!cur) { reason = 'nogame'; return; }
-        const now = serverNow();
-        if (cur.spin && now < cur.spin.startedAt + cur.spin.duration + 1500) { reason = 'busy'; return; }
-        const prizes = asArray(cur.prizes);
-        const n = prizes.length;
-        if (n < 2) { reason = n ? 'one' : 'empty'; return; }
-        const arc = TAU / n;
-        const winnerIdx = fairInt(n);
-        const offset = 0.15 + fairFloat() * 0.7;
-        const start = typeof cur.rot === 'number' ? cur.rot : 0;
-        const desired = mod(POINTER_ANGLE - (winnerIdx + offset) * arc, TAU);
-        const target = start + (4 + fairInt(3)) * TAU + mod(desired - mod(start, TAU), TAU);
-        const remaining = prizes.slice();
-        remaining.splice(winnerIdx, 1);
-        const history = [{ name: me, text: prizes[winnerIdx], time: now }].concat(asArray(cur.history)).slice(0, 500);
-        return {
-          prizes: remaining,
-          rot: mod(target, TAU),
-          history,
-          spin: {
-            id: now.toString(36) + '-' + fairInt(1e9).toString(36),
-            name: me, prizes, winnerIdx, text: prizes[winnerIdx],
-            startRot: start, target, startedAt: now, duration: 3000
-          }
-        };
+      // One atomic write: remove the won spot, add the win, record the spin.
+      // The database rules reject it if someone else's spin is still running.
+      await live.fb.update(live.fb.ref(live.db, 'game'), {
+        ['prizes/' + win.key]: null,
+        ['history/' + histKey]: { name: me, text: win.text, time: now },
+        rot: mod(target, TAU),
+        spin: {
+          id: spinId, name: me, prizes: entries.map(e => e.text), winnerIdx, text: win.text,
+          startRot: start, target, startedAt: now, duration: 3000
+        }
       });
-      if (!res.committed) {
-        const msg = { busy: 'Someone else is spinning. Wait your turn!', empty: 'Every prize has been won! 🎉',
-          nogame: 'The host hasn’t started the game yet', one: 'Only one spot left!' }[reason] || 'Try again in a second';
-        toast(msg);
-      }
     } catch (err) {
       console.error(err);
-      toast('Couldn’t reach the live game. Check your connection');
+      toast('Someone else just spun. Wait your turn!');
     } finally {
       if (!state.spinning) spinBtn.disabled = false;
     }
   }
 
-  function isHost() { return !!(live.user && HOST_UID && live.user.uid === HOST_UID); }
+    function isHost() { return !!(live.user && live.user.email && live.user.email.toLowerCase() === HOST_EMAIL); }
 
   // Host-only changes (reset, edit, shuffle, clear). The database rules also enforce this.
   async function hostWrite(changes, okMsg) {
@@ -1946,7 +1982,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       info.textContent = `✅ Signed in as host (${live.user.email || 'host'}). Edit the list, then tap Save.`;
       signIn.hidden = true; $('saveLiveBtn').hidden = false;
     } else {
-      info.textContent = `Signed in, but not as the host. Your ID is ${live.user.uid}. Send it to Claude to make you the host.`;
+      info.textContent = `Signed in as ${live.user.email || 'someone else'}, which isn't the host account.`;
       signIn.hidden = true; $('saveLiveBtn').hidden = true;
     }
   }
@@ -1971,7 +2007,10 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       dbMod.onValue(dbMod.ref(live.db, '.info/serverTimeOffset'), s => { live.offset = s.val() || 0; });
       dbMod.onValue(dbMod.ref(live.db, '.info/connected'), s => setLivePill(s.val() ? '🟢 Live' : '🔴 Reconnecting…', s.val()));
       dbMod.onValue(dbMod.ref(live.db, 'game'), s => onGame(s.val()));
-      authMod.onAuthStateChanged(live.auth, u => { live.user = u; updateLiveHostUI(); });
+      authMod.onAuthStateChanged(live.auth, u => {
+        live.user = u; updateLiveHostUI();
+        if (live.loaded && (!live.game || !live.game.prizes)) seedGame();
+      });
       updateLiveHostUI();
     } catch (err) {
       console.error(err);
@@ -1987,7 +2026,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   });
   $('saveLiveBtn').addEventListener('click', () => {
     const lines = parseLines(bulkText.value).slice(0, MAX_SPOTS);
-    hostWrite({ prizes: lines, spin: null }, `Saved ${lines.length} prizes to the live wheel`);
+    hostWrite({ prizes: toPrizeObj(lines), spin: null }, `Saved ${lines.length} prizes to the live wheel`);
   });
 
   /* ---------------- 10. CONFETTI (blue, gold, silver, white) ---------------- */
@@ -2101,10 +2140,22 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   }
 
   confirmTap($('sampleBtn'), '⚠️ Tap again to reset to 100', () => {
-    if (live.on) { hostWrite({ prizes: SAMPLE_PRIZES.slice(0, MAX_SPOTS), spin: null, rot: state.rotation || 0 }, 'Live wheel reset to all 100 prizes 🕎'); return; }
+    if (live.on) { hostWrite({ prizes: toPrizeObj(SAMPLE_PRIZES), spin: null }, 'Live wheel reset to all 100 prizes 🕎'); return; }
     state.winIdx = null;
     applyLines(SAMPLE_PRIZES.slice(0, MAX_SPOTS), { writeBox: true });
     toast('Back to all 100 Bingo prizes 🕎');
+  });
+  confirmTap($('restartBtn'), '⚠️ Tap again to restart everything', () => {
+    if (live.on) {
+      hostWrite({ prizes: toPrizeObj(SAMPLE_PRIZES), history: null, spin: null }, '🔄 Game restarted: 100 spots, empty leaderboard');
+      return;
+    }
+    state.winIdx = null;
+    state.history = [];
+    writeStore(STORAGE.history, state.history);
+    applyLines(SAMPLE_PRIZES.slice(0, MAX_SPOTS), { writeBox: true });
+    renderHistory();
+    toast('🔄 Game restarted: 100 spots, empty leaderboard');
   });
   confirmTap($('clearAllBtn'), '⚠️ Tap again to clear all', () => {
     if (live.on) { hostWrite({ prizes: null, spin: null }, 'Live wheel cleared'); return; }
