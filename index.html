@@ -1558,7 +1558,6 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     if (live.on) { liveSpin(); return; }
     const n = state.prizes.length;
     if (n === 0) { toast('No spots left! Tap “Load Bingo prizes” to start over'); return; }
-    if (n === 1) { toast(`Only one spot left: ${state.prizes[0]}`); return; }
 
     ensureAudio();
     state.winIdx = null;
@@ -1616,7 +1615,10 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     // Let the bulbs flash for a beat before the pop-up appears
     const mySpinId = p.id;
     setTimeout(() => {
-      if (p.id && live.lastSpinId !== mySpinId) return;   // a newer spin already started
+      if (p.id && live.lastSpinId !== mySpinId) {        // our spin didn't count / a newer one started
+        if (!state.spinning && !modal.classList.contains('open')) showLiveState();
+        return;
+      }
       showWinner(p.winnerIdx, p.text, p.name);
     }, 650);
   }
@@ -2183,7 +2185,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
      Tapping SPIN runs a database transaction that picks the winner fairly,
      removes that spot and records the spin, so two people can never win the
      same spot. Every phone then plays the same 5-second spin and pop-up. */
-  const live = { on: false, db: null, fb: null, game: null, offset: 0, lastSpinId: null, auth: null, user: null };
+  const live = { on: false, connected: false, failed: false, db: null, fb: null, game: null, offset: 0, lastSpinId: null, auth: null, user: null };
 
   const serverNow = () => Date.now() + live.offset;
   /* Database layout (so the security rules can protect it):
@@ -2310,12 +2312,14 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     const me = state.player;
     const g = live.game;
     const now = serverNow();
+    // Never spin while the connection is down: the spin could be thrown out later
+    if (live.failed) { toast('📶 Can’t reach the game. Check your internet and reload.'); return; }
+    if (!live.connected) { toast('📶 Reconnecting… wait a second and try again'); return; }
     if (!g) { toast('The host hasn’t started the game yet'); return; }
     if (g.spin && now < g.spin.startedAt + g.spin.duration + 1500) { toast('Someone else is spinning. Wait your turn!'); return; }
     const entries = prizeEntries(g.prizes);
     const n = entries.length;
     if (n === 0) { toast('Every prize has been won! 🎉'); return; }
-    if (n === 1) { toast(`Only one spot left: ${entries[0].text}`); return; }
 
     // Fair pick (1/N each) and a landing point inside that slice
     const arc = TAU / n;
@@ -2386,7 +2390,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       document.body.classList.add('live');
       shareBtn.hidden = true;
       dbMod.onValue(dbMod.ref(live.db, '.info/serverTimeOffset'), s => { live.offset = s.val() || 0; });
-      dbMod.onValue(dbMod.ref(live.db, '.info/connected'), s => setLivePill(s.val() ? '🟢 Live' : '🔴 Reconnecting…', s.val()));
+      dbMod.onValue(dbMod.ref(live.db, '.info/connected'), s => { live.connected = !!s.val(); setLivePill(live.connected ? '🟢 Live' : '🔴 Reconnecting…', live.connected); });
       dbMod.onValue(dbMod.ref(live.db, 'game'), s => onGame(s.val()));
       authMod.onAuthStateChanged(live.auth, async (u) => {
         live.user = u;
@@ -2403,8 +2407,10 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       updateLiveHostUI();
     } catch (err) {
       console.error(err);
-      setLivePill('🔴 Offline: playing on this device only', false);
-      live.on = false;
+      // Don't let this phone play a separate game that doesn't count
+      setLivePill('🔴 Can’t connect: check Wi-Fi, then reload', false);
+      live.on = true; live.connected = false; live.failed = true;
+      $('hint').textContent = '📶 Can’t reach the game. Check your internet and reload the page.';
     }
   }
 
