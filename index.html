@@ -641,7 +641,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   const MAX_SPOTS = 100;
   const MAX_HISTORY = 100;
   const STORAGE = {
-    prizes: 'chanukahBingo.prizes.v2',
+    prizes: 'chanukahBingo.prizes.v3',
     history: 'chanukahBingo.history.v1',
     muted: 'chanukahBingo.muted.v1'
   };
@@ -653,108 +653,108 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   const SLICE_TEXT   = ['#ffffff', '#ffffff', '#0a1a4f', '#0a1a4f'];
   const GOLD = '#f5c542';
 
-  // Grammy and Popsy's 100 bingo spots (900$ total), spread evenly around the wheel
+  // Grammy and Popsy's 100 bingo spots ($900 total), spread evenly around the wheel
   const SAMPLE_PRIZES = [
-    "Target 10$",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Amazon 15$",
-    "Target 10$",
-    "Starbucks 10$",
-    "Dunkin' Donuts 10$",
-    "Wild Card 15$",
+    "Target $10",
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Amazon $15",
+    "Target $10",
+    "Starbucks $10",
+    "Dunkin' Donuts $10",
+    "Wild Card $15",
     "Give a Card to Someone",
     "Swipe a Card",
     "Lose a Card",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Target 10$",
-    "Target 10$",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Amazon 15$",
-    "Target 10$",
-    "Starbucks 10$",
-    "Dunkin' Donuts 10$",
-    "Wild Card 15$",
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Target $10",
+    "Target $10",
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Amazon $15",
+    "Target $10",
+    "Starbucks $10",
+    "Dunkin' Donuts $10",
+    "Wild Card $15",
     "Give a Card to Someone",
     "Swipe a Card",
     "Lose a Card",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Target 10$",
-    "Target 10$",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Amazon 15$",
-    "Target 10$",
-    "Starbucks 10$",
-    "Dunkin' Donuts 10$",
-    "Wild Card 15$",
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Target $10",
+    "Target $10",
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Amazon $15",
+    "Target $10",
+    "Starbucks $10",
+    "Dunkin' Donuts $10",
+    "Wild Card $15",
     "Give a Card to Someone",
     "Swipe a Card",
     "Lose a Card",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Target 10$",
-    "Target 10$",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Amazon 15$",
-    "Target 10$",
-    "Starbucks 10$",
-    "Dunkin' Donuts 10$",
-    "Wild Card 15$",
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Target $10",
+    "Target $10",
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Amazon $15",
+    "Target $10",
+    "Starbucks $10",
+    "Dunkin' Donuts $10",
+    "Wild Card $15",
     "Give a Card to Someone",
     "Swipe a Card",
     "Lose a Card",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Target 10$",
-    "Target 10$",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Amazon 15$",
-    "Target 10$",
-    "Starbucks 10$",
-    "Dunkin' Donuts 10$",
-    "Wild Card 15$",
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Target $10",
+    "Target $10",
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Amazon $15",
+    "Target $10",
+    "Starbucks $10",
+    "Dunkin' Donuts $10",
+    "Wild Card $15",
     "Give a Card to Someone",
     "Swipe a Card",
     "Lose a Card",
-    "Amazon 10$",
-    "Dick's Sporting Goods 10$",
-    "CVS 10$",
-    "Trader Joe's 10$",
-    "Marshalls/TJ Maxx 10$",
-    "Target 10$"
+    "Amazon $10",
+    "Dick's Sporting Goods $10",
+    "CVS $10",
+    "Trader Joe's $10",
+    "Marshalls/TJ Maxx $10",
+    "Target $10"
   ];
 
   /* ---------------- LIVE GAME SETTINGS ----------------
@@ -1030,7 +1030,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   }
 
   // Shorten a label to fit. A price at the end (e.g. " 10$" or " $10") is
-  // always kept, so "Dick's Sporting Goods 10$" becomes "Dick's Sport… 10$".
+  // always kept, so "Dick's Sporting Goods $10" becomes "Dick's Sport… $10".
   function fitLabel(text, font, maxW) {
     fctx.font = font;
     if (fctx.measureText(text).width <= maxW) return text;
@@ -1390,12 +1390,12 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     const targetLocal = (winnerIdx + offset) * arc;
     const start = state.rotation;
     const desired = mod(POINTER_ANGLE - targetLocal, TAU);
-    const turns = 6 + fairInt(3);                       // 6–8 full turns
+    const turns = 4 + fairInt(3);                       // 4–6 full turns in 3 seconds
     const target = start + turns * TAU + mod(desired - mod(start, TAU), TAU);
 
     spinPlan = {
       n, arc, start, target, winnerIdx, text: state.prizes[winnerIdx], name: state.player,
-      duration: 5000,                                 // every spin lasts exactly 5 seconds
+      duration: 3000,                                 // every spin lasts exactly 3 seconds
       t0: null,
       lastPeg: Math.floor((start - POINTER_ANGLE) / arc),
       lastClick: 0
@@ -1473,7 +1473,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       return sum + (m ? parseFloat(m[1] || m[2]) : 0);
     }, 0);
     if (totalEl) totalEl.textContent = '';
-    if (totalEl && money) { totalEl.append('💰 Total prize money: '); const b = document.createElement('b'); b.textContent = money.toLocaleString() + '$'; totalEl.appendChild(b); }
+    if (totalEl && money) { totalEl.append('💰 Total prize money: '); const b = document.createElement('b'); b.textContent = '$' + money.toLocaleString(); totalEl.appendChild(b); }
     const extra = state.lines.length - n;
     warnEl.textContent = extra > 0
       ? `⚠️ ${extra} extra line${extra === 1 ? '' : 's'} past spot 100 won't be on the wheel.`
@@ -1744,7 +1744,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       const who = document.createElement('div'); who.className = 'who'; who.textContent = p.name;
       const what = document.createElement('div'); what.className = 'what'; what.textContent = p.prizes.join(' · ');
       mid.append(who, what);
-      const amt = document.createElement('span'); amt.className = 'amt'; amt.textContent = p.total ? p.total + '$' : '';
+      const amt = document.createElement('span'); amt.className = 'amt'; amt.textContent = p.total ? '$' + p.total : '';
       li.append(rank, mid, amt);
       board.appendChild(li);
     });
@@ -1888,7 +1888,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
         const offset = 0.15 + fairFloat() * 0.7;
         const start = typeof cur.rot === 'number' ? cur.rot : 0;
         const desired = mod(POINTER_ANGLE - (winnerIdx + offset) * arc, TAU);
-        const target = start + (6 + fairInt(3)) * TAU + mod(desired - mod(start, TAU), TAU);
+        const target = start + (4 + fairInt(3)) * TAU + mod(desired - mod(start, TAU), TAU);
         const remaining = prizes.slice();
         remaining.splice(winnerIdx, 1);
         const history = [{ name: me, text: prizes[winnerIdx], time: now }].concat(asArray(cur.history)).slice(0, 500);
@@ -1899,7 +1899,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
           spin: {
             id: now.toString(36) + '-' + fairInt(1e9).toString(36),
             name: me, prizes, winnerIdx, text: prizes[winnerIdx],
-            startRot: start, target, startedAt: now, duration: 5000
+            startRot: start, target, startedAt: now, duration: 3000
           }
         };
       });
