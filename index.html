@@ -312,6 +312,43 @@ body.host .link-btn { color: var(--gold); }
 .music-tip[hidden] { display: none; }
 @media (max-width: 960px) { .app { padding-bottom: 190px; } }
 
+/* Menorah = "add another player" button */
+.menorah-btn { position: relative; padding: 0; border: 0; background: none; flex: 0 0 auto; border-radius: 14px; }
+.menorah-btn:active { transform: scale(.94); }
+.menorah-plus {
+  position: absolute; right: -6px; top: -6px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 15px; font-weight: 900;
+  background: var(--gold); color: var(--navy); box-shadow: 0 2px 6px rgba(0,0,0,.4);
+}
+
+/* Players tab + dropdown (top-right, shared by everyone in the game) */
+.players-tab {
+  position: fixed; z-index: 45; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
+  min-height: 48px; padding: 0 14px; border-radius: 14px; font-weight: 900;
+  background: linear-gradient(135deg, #3a6cff, var(--royal)); color: #fff; border: 2px solid var(--gold);
+  box-shadow: 0 6px 18px rgba(0,0,0,.4);
+}
+.players-panel {
+  position: fixed; z-index: 46; right: max(10px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 56px);
+  width: min(300px, calc(100vw - 20px)); max-height: 60vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: rgba(8, 18, 60, .97); border: 2px solid var(--gold); border-radius: 16px; padding: 12px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.55);
+}
+.players-panel[hidden] { display: none; }
+.pp-title { margin: 0 0 8px; font-weight: 900; }
+.pp-title span { color: var(--muted); font-weight: 700; font-size: .8rem; margin-left: 6px; }
+.pp-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pp-list button {
+  width: 100%; min-height: 48px; text-align: left; padding: 0 14px; border-radius: 12px; font-weight: 800; font-size: 1rem;
+  background: rgba(140,200,255,.1); border: 1px solid var(--card-border); color: var(--text);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.pp-list button.sel { background: linear-gradient(135deg, #fff3b0, var(--gold)); color: var(--navy); border-color: transparent; }
+.pp-list .empty { color: var(--muted); font-weight: 700; padding: 6px 2px; }
+.pp-add { width: 100%; }
+.spinning-for { color: var(--gold); font-weight: 900; }
+@media (max-width: 960px) { .app { padding-top: max(66px, calc(env(safe-area-inset-top) + 56px)); } }
+
 /* Guests never see host controls */
 body:not(.host) .host-only { display: none !important; }
 .host-tools { display: flex; flex-direction: column; gap: 12px; }
@@ -449,7 +486,8 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
    ========================================================= */
 @media (max-width: 960px) {
   .app {
-    padding: max(12px, env(safe-area-inset-top)) max(4vw, env(safe-area-inset-right))
+    /* top: room for the Players tab so it never covers the title */
+    padding: calc(max(10px, env(safe-area-inset-top)) + 60px) max(4vw, env(safe-area-inset-right))
              max(40px, calc(env(safe-area-inset-bottom) + 24px)) max(4vw, env(safe-area-inset-left));
   }
   header.topbar { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 10px; }
@@ -477,6 +515,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   <header class="topbar">
     <div class="brand">
       <!-- Menorah: 8 branches + taller center shamash, flickering flames -->
+      <button class="menorah-btn" id="menorahBtn" type="button" title="Add another player" aria-label="Add another player"><span class="menorah-plus" aria-hidden="true">＋</span>
       <svg class="menorah" viewBox="0 0 148 104" aria-hidden="true">
         <defs>
           <linearGradient id="mg" x1="0" x2="0" y1="0" y2="1">
@@ -513,6 +552,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
           <path class="flame" d="M138 22 C142 28 142 34 138 35 C134 34 134 28 138 22Z"/>
         </g>
       </svg>
+      </button>
       <div>
         <h1>Grammy and Popsy's <span class="gold">Chanukah Bingo</span></h1>
         <p class="sub">Spin to win · Chag Sameach! ✡</p>
@@ -520,7 +560,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     </div>
     <div class="toolbar">
       <span class="live-pill" id="livePill" hidden>⚪ Connecting…</span>
-      <button class="btn player-chip" id="playerChip" type="button" title="Change your name">👤 <span id="playerName">Add your name</span></button>
+      <button class="btn player-chip" id="playerChip" type="button" title="Choose who is spinning">🎯 <span id="playerName">Pick a player</span></button>
       <button class="btn" id="musicBtn" type="button" aria-pressed="true" title="Background music on / off">🎵 Music on</button>
       <button class="btn" id="muteBtn" type="button" aria-pressed="false" title="Mute / unmute sound effects">🔊 Sound on</button>
       <button class="btn host-only" id="shuffleBtn" type="button" title="Shuffle slice order">🔀 Shuffle</button>
@@ -632,6 +672,14 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   <p class="host-link-row"><button class="link-btn" id="hostLinkBtn" type="button">🔑 Host</button></p>
 </div>
 
+<!-- ===================== PLAYERS TAB (top-right) ===================== -->
+<button class="players-tab" id="playersTab" type="button" aria-expanded="false" aria-controls="playersPanel">👥 Players <span class="badge" id="playersCount">0</span></button>
+<div class="players-panel" id="playersPanel" hidden>
+  <p class="pp-title">Who's spinning? <span>Tap a name</span></p>
+  <ul class="pp-list" id="playersList"></ul>
+  <button class="btn gold pp-add" id="addPlayerBtn" type="button">＋ Add a player</button>
+</div>
+
 <!-- ===================== HOST PASSCODE ===================== -->
 <div class="modal-backdrop" id="hostGate" aria-hidden="true">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hostGateTitle">
@@ -655,7 +703,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     <div class="icon" aria-hidden="true">🕎</div>
     <p class="label gate-welcome" id="gateTitle">Welcome to Chanukah Bingo 2026</p>
     <p class="gate-credit">Designed by Kobe.</p>
-    <p class="gate-q">What's your name?</p>
+    <p class="gate-q" id="gateQ">What's your name?</p>
     <label for="nameInput" class="sr-only">Your name</label>
     <input class="field name-input" id="nameInput" type="text" maxlength="20" placeholder="Type your name" enterkeyhint="go" autocapitalize="words" autocorrect="off" />
     <!-- Terms and conditions (all in good fun) -->
@@ -669,6 +717,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     </label>
     <p class="warn" id="nameWarn"></p>
     <div class="modal-actions"><div class="row">
+      <button class="btn" id="gateCancelBtn" type="button" hidden>Cancel</button>
       <button class="btn gold" id="playBtn" type="button">Let's play! ✡</button>
     </div></div>
   </div>
@@ -755,7 +804,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     "Dunkin' Donuts $10",
     "Wild Card $15",
     "Give a Card to Someone",
-    "Swipe a Card",
+    "Steal a Card",
     "Lose a Card",
     "Amazon $10",
     "Dick's Sporting Goods $10",
@@ -775,7 +824,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     "Dunkin' Donuts $10",
     "Wild Card $15",
     "Give a Card to Someone",
-    "Swipe a Card",
+    "Steal a Card",
     "Lose a Card",
     "Amazon $10",
     "Dick's Sporting Goods $10",
@@ -795,7 +844,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     "Dunkin' Donuts $10",
     "Wild Card $15",
     "Give a Card to Someone",
-    "Swipe a Card",
+    "Steal a Card",
     "Lose a Card",
     "Amazon $10",
     "Dick's Sporting Goods $10",
@@ -815,7 +864,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     "Dunkin' Donuts $10",
     "Wild Card $15",
     "Give a Card to Someone",
-    "Swipe a Card",
+    "Steal a Card",
     "Lose a Card",
     "Amazon $10",
     "Dick's Sporting Goods $10",
@@ -835,7 +884,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     "Dunkin' Donuts $10",
     "Wild Card $15",
     "Give a Card to Someone",
-    "Swipe a Card",
+    "Steal a Card",
     "Lose a Card",
     "Amazon $10",
     "Dick's Sporting Goods $10",
@@ -1470,7 +1519,11 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 
   function spin() {
     if (state.spinning || modal.classList.contains('open')) return;
-    if (!state.player) { openNameGate(); return; }
+    if (!state.player) {
+      if (state.players.length) { togglePlayers(true); toast('Pick who’s spinning first 🎯'); }
+      else openNameGate('first');
+      return;
+    }
     if (live.on) { liveSpin(); return; }
     const n = state.prizes.length;
     if (n === 0) { toast('No spots left! Tap “Load Bingo prizes” to start over'); return; }
@@ -1863,7 +1916,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   const PRIZE_ICONS = [
     [/amazon/i, '📦'], [/target/i, '🎯'], [/dick/i, '⚽'], [/cvs/i, '💊'],
     [/trader/i, '🥕'], [/marshall|tj ?maxx/i, '🛍️'], [/starbucks/i, '☕'], [/dunkin/i, '🍩'],
-    [/wild/i, '🃏'], [/give/i, '🎁'], [/swipe/i, '🔄'], [/lose/i, '😬']
+    [/wild/i, '🃏'], [/give/i, '🎁'], [/steal|swipe/i, '🔄'], [/lose/i, '😬']
   ];
   function iconFor(text) {
     const hit = PRIZE_ICONS.find(([re]) => re.test(String(text)));
@@ -1929,18 +1982,83 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     });
   }
 
-  /* ---------------- 9b. PLAYER NAME ---------------- */
+  /* ---------------- 9b. PLAYERS (shared by everyone) ----------------
+     Everyone who signs in goes into ONE shared Players list (stored in the
+     live game, so every phone sees it). Tap the menorah to add more people.
+     Open the Players tab, tap a name, and the next spin counts for them,
+     no matter whose phone it is. Restarting the game clears the list. */
   const nameGate = $('nameGate');
   const nameInput = $('nameInput');
-  function setPlayer(name) {
+  const PLAYERS_KEY = 'chanukahBingo.players.v1';     // offline/preview only
+  state.players = [];
+  let gateMode = 'first';                              // 'first' or 'add'
+
+  function setPlayer(name) {                           // who is spinning on THIS phone
     state.player = name;
     writeStore(NAME_KEY, name);
-    $('playerName').textContent = name || 'Add your name';
+    $('playerName').textContent = name || 'Pick a player';
+    renderPlayers();
     renderHistory();
+    updateSpinHint();
   }
-  function openNameGate() {
-    nameInput.value = state.player || '';
+  function updateSpinHint() {
+    if (state.spinning) return;
+    const h = $('hint');
+    if (!h) return;
+    h.textContent = '';
+    if (state.player) {
+      h.append('🎯 Spinning for ');
+      const b = document.createElement('span'); b.className = 'spinning-for'; b.textContent = state.player;
+      h.append(b, ' · tap SPIN');
+    } else {
+      h.textContent = 'Pick a player in 👥 Players, then tap SPIN';
+    }
+  }
+  function setPlayersList(list) {
+    state.players = list;
+    renderPlayers();
+  }
+  function renderPlayers() {
+    const ul = $('playersList');
+    if (!ul) return;
+    ul.textContent = '';
+    $('playersCount').textContent = state.players.length;
+    if (!state.players.length) {
+      const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'No players yet';
+      ul.appendChild(li);
+      return;
+    }
+    state.players.forEach(p => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      const sel = state.player && p.name.toLowerCase() === state.player.toLowerCase();
+      if (sel) b.classList.add('sel');
+      const n = document.createElement('span'); n.textContent = p.name;
+      const t = document.createElement('span'); t.textContent = sel ? '🎯' : '';
+      b.append(n, t);
+      b.addEventListener('click', () => { setPlayer(p.name); togglePlayers(false); toast(`🎯 Now spinning for ${p.name}`); });
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+  }
+  function togglePlayers(open) {
+    const panel = $('playersPanel');
+    const show = open === undefined ? panel.hidden : open;
+    panel.hidden = !show;
+    $('playersTab').setAttribute('aria-expanded', String(show));
+  }
+
+  function openNameGate(mode) {
+    gateMode = mode === 'add' ? 'add' : 'first';
+    nameInput.value = '';
+    $('agreeBox').checked = false;
     $('nameWarn').textContent = '';
+    $('gateTitle').textContent = gateMode === 'add' ? 'Add another player' : 'Welcome to Chanukah Bingo 2026';
+    $('gateQ').textContent = gateMode === 'add' ? 'What\'s their name?' : 'What\'s your name?';
+    $('gateCancelBtn').hidden = gateMode !== 'add';
+    $('playBtn').textContent = gateMode === 'add' ? 'Add player ✡' : 'Let\'s play! ✡';
+    togglePlayers(false);
     nameGate.classList.add('open');
     nameGate.setAttribute('aria-hidden', 'false');
     setTimeout(() => nameInput.focus(), 60);
@@ -1948,20 +2066,46 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   function closeNameGate() {
     nameGate.classList.remove('open');
     nameGate.setAttribute('aria-hidden', 'true');
+    nameInput.blur();
   }
-  // Plain button + Enter key (no <form>: some previews and webviews block form submits)
-  function submitName() {
-    const name = nameInput.value.replace(/\s+/g, ' ').trim().slice(0, 20);
-    if (!name) { $('nameWarn').textContent = 'Please type your name to play'; return; }
-    if (!$('agreeBox').checked) { $('nameWarn').textContent = 'You must agree to the terms and conditions to play 😉'; return; }
+
+  async function addPlayer(name) {
+    const existing = state.players.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (existing) { setPlayer(existing.name); return; }
+    const entry = { name, time: Date.now() };
+    if (live.on) {
+      const now = serverNow();
+      entry.time = now;
+      const key = 'p' + now.toString(36) + fairInt(1e6).toString(36);
+      try { await live.fb.set(live.fb.ref(live.db, 'game/players/' + key), entry); }
+      catch (err) { console.error(err); toast('Couldn’t add that player. Check your connection'); return; }
+    } else {
+      setPlayersList(state.players.concat(entry));
+      writeStore(PLAYERS_KEY, state.players);
+    }
     setPlayer(name);
+  }
+
+  // Plain button + Enter key (no <form>: some previews and webviews block form submits)
+  async function submitName() {
+    const name = nameInput.value.replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!name) { $('nameWarn').textContent = 'Please type a name to play'; return; }
+    if (!$('agreeBox').checked) { $('nameWarn').textContent = 'You must agree to the terms and conditions to play 😉'; return; }
     closeNameGate();
-    toast(`Welcome, ${name}! 🕎`);
-    nameInput.blur();               // closes the iPhone keyboard
+    await addPlayer(name);
+    toast(gateMode === 'add' ? `Added ${name}! Now spinning for ${name} 🎯` : `Welcome, ${name}! 🕎`);
   }
   $('playBtn').addEventListener('click', submitName);
+  $('gateCancelBtn').addEventListener('click', closeNameGate);
   nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitName(); } });
-  $('playerChip').addEventListener('click', openNameGate);
+  $('menorahBtn').addEventListener('click', () => openNameGate('add'));
+  $('addPlayerBtn').addEventListener('click', () => openNameGate('add'));
+  $('playerChip').addEventListener('click', () => togglePlayers(true));
+  $('playersTab').addEventListener('click', () => togglePlayers());
+  document.addEventListener('pointerdown', (e) => {       // tap outside closes the list
+    const panel = $('playersPanel');
+    if (!panel.hidden && !panel.contains(e.target) && e.target !== $('playersTab') && !$('playersTab').contains(e.target) && !$('playerChip').contains(e.target)) togglePlayers(false);
+  });
 
   /* ---------------- 9c. LIVE GAME (Firebase Realtime Database) ----------------
      Everyone who opens the link watches ONE shared wheel at /game:
@@ -1987,6 +2131,9 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     list.slice(0, MAX_SPOTS).forEach((t, i) => { o['s' + String(i).padStart(3, '0')] = t; });
     return o;
   };
+  const playersFrom = (v) => (v && typeof v === 'object' ? Object.values(v) : [])
+    .filter(p => p && typeof p.name === 'string')
+    .sort((a, b) => a.time - b.time);
   const historyFrom = (v) => (v && typeof v === 'object' ? Object.values(v) : [])
     .filter(h => h && typeof h.text === 'string')
     .sort((a, b) => b.time - a.time);
@@ -2002,6 +2149,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   function showLiveState() {
     const g = live.game;
     const prizes = g ? prizeEntries(g.prizes).map(e => e.text) : [];
+    setPlayersList(playersFrom(g && g.players));
     state.history = g ? historyFrom(g.history) : [];
     if (g && typeof g.rot === 'number') state.rotation = g.rot;
     applyLines(prizes, { writeBox: true });
@@ -2011,6 +2159,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   }
 
   function resetHint() {
+    if (typeof updateSpinHint === 'function') { updateSpinHint(); return; }
     const touch = window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches;
     $('hint').textContent = touch ? 'Tap SPIN · every spot has an equal chance' : 'Click SPIN or press Space · every spot has an equal chance';
   }
@@ -2029,20 +2178,20 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   const ROUND_KEY = 'chanukahBingo.round.v1';
   const newRound = () => 'r' + Date.now().toString(36);
   function checkRound(g) {
-    if (!g) return;
-    const round = g.round || 'r0';
+    if (!g || !g.round) return;                        // no game set up yet: nothing to compare
+    const round = g.round;
     const mine = readStore(ROUND_KEY, null);
     if (mine === round) return;
     writeStore(ROUND_KEY, round);
-    if (mine === null && !state.player) return;        // brand-new visitor: sign-in is already showing
+    if (mine === null) return;                         // first time this phone sees a round: nothing to reset
     setPlayer('');
-    $('agreeBox').checked = false;
-    if (!nameGate.classList.contains('open')) openNameGate();
+    if (!nameGate.classList.contains('open')) openNameGate('first');
     if (mine !== null) toast('🔄 New game! Please sign in again');
   }
 
   function onGame(g) {
     checkRound(g);
+    setPlayersList(playersFrom(g && g.players));
     if (!g || !g.prizes) seedGame();
     live.game = g;
     const sp = g && g.spin;
@@ -2377,15 +2526,18 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   });
   confirmTap($('restartBtn'), '⚠️ Tap again to restart everything', () => {
     if (live.on) {
-      hostWrite({ prizes: toPrizeObj(SAMPLE_PRIZES), history: null, spin: null, round: newRound() }, '🔄 Game restarted: 100 spots, empty leaderboard');
+      hostWrite({ prizes: toPrizeObj(SAMPLE_PRIZES), history: null, spin: null, players: null, round: newRound() }, '🔄 Game restarted: 100 spots, empty leaderboard & players');
       return;
     }
     state.winIdx = null;
     state.history = [];
     writeStore(STORAGE.history, state.history);
+    setPlayersList([]); writeStore(PLAYERS_KEY, []);
     applyLines(SAMPLE_PRIZES.slice(0, MAX_SPOTS), { writeBox: true });
     renderHistory();
-    toast('🔄 Game restarted: 100 spots, empty leaderboard');
+    setPlayer('');
+    openNameGate('first');
+    toast('🔄 Game restarted: 100 spots, empty leaderboard & players');
   });
   confirmTap($('clearAllBtn'), '⚠️ Tap again to clear all', () => {
     if (live.on) { hostWrite({ prizes: null, spin: null }, 'Live wheel cleared'); return; }
@@ -2447,9 +2599,10 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   applyLines(startLines, { writeBox: true });
   if (!FIREBASE_CONFIG && readStore(HOST_KEY, false) === true) document.body.classList.add('host');
   loadFromHash();          // a shared link wins over what's saved on this device
+  if (!FIREBASE_CONFIG) setPlayersList((readStore(PLAYERS_KEY, []) || []).filter(p => p && p.name));
   setPlayer(String(readStore(NAME_KEY, '') || ''));
   renderHistory();
-  if (!state.player) openNameGate();     // everyone enters their name first
+  if (!state.player) openNameGate('first');     // everyone enters a name first
   startLive();
   sizeConfetti();
   requestAnimationFrame(loop);
