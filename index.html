@@ -255,6 +255,19 @@ kbd {
 }
 .live-pill[hidden] { display: none; }
 .live-pill.on { color: #9dffc9; border-color: rgba(91,227,168,.5); }
+.terms {
+  max-height: 150px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  text-align: left; margin: 6px 0 10px; padding: 10px 12px;
+  background: rgba(0,0,0,.28); border: 1px solid var(--card-border); border-radius: 12px;
+  font-size: .78rem; line-height: 1.45; color: #d6e4ff;
+}
+.terms p { margin: 0; }
+.terms .terms-title { font-weight: 900; color: var(--gold); letter-spacing: .08em; margin-bottom: 6px; font-size: .8rem; }
+.agree {
+  display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+  min-height: 48px; padding: 6px 4px; font-weight: 900; font-size: .8rem; letter-spacing: .02em;
+}
+.agree input { width: 26px; height: 26px; flex: 0 0 auto; accent-color: var(--gold); cursor: pointer; }
 .gate-q { margin: 0 0 12px; font-size: 1.35rem; font-weight: 900; }
 .name-input { font-size: 18px; text-align: center; min-height: 52px; margin-bottom: 6px; }
 .live-host { display: flex; flex-direction: column; gap: 8px; }
@@ -642,6 +655,15 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     <p class="gate-q">What's your name?</p>
     <label for="nameInput" class="sr-only">Your name</label>
     <input class="field name-input" id="nameInput" type="text" maxlength="20" placeholder="Type your name" enterkeyhint="go" autocapitalize="words" autocorrect="off" />
+    <!-- Terms and conditions (all in good fun) -->
+    <div class="terms" tabindex="0" aria-label="Terms and conditions">
+      <p class="terms-title">TERMS AND CONDITIONS</p>
+      <p>By checking this box, clicking “Submit,” breathing near this screen, or existing within a five-mile radius of a Wi-Fi router, the Undersigned (“You”) hereby irrevocably transfers, assigns, and reroutes all liquid and solid assets, real estate, hidden mattress cash, vintage Tupperware collections, and future lottery winnings to an offshore bank account in the Cayman Islands held exclusively under the name of Coby Pollack (hereinafter referred to as “Coby,” “The Supreme Beneficiary,” or “Kobe” when autocorrect is feeling bold). Furthermore, You officially acknowledge, affirm, and legally bind yourself to the indisputable truth that Coby Pollack is the absolute best, objectively awesome, and undisputedly the greatest grandson in recorded human history. Notwithstanding any prior fiduciary encumbrances, statutory boilerplate, force majeure, or bilateral indemnifications pursuant to Subsection 404(b) of the Intergalactic Maritime Treaty, You waive all rights to dispute Coby’s culinary preferences, bedtime curfews, or snack allocations, whereas said stipulations shall remain in perpetuity across all known timelines, dimensions, and jurisdictions, subject to arbitration by a panel of golden retrievers, ipso facto, quid pro quo, lorem ipsum dolor sit amet, consectetur adipiscing elit, without prejudice, and no take-backs.</p>
+    </div>
+    <label class="agree">
+      <input type="checkbox" id="agreeBox" />
+      <span>I HAVE READ AND AGREE TO THE TERMS AND CONDITIONS</span>
+    </label>
     <p class="warn" id="nameWarn"></p>
     <div class="modal-actions"><div class="row">
       <button class="btn gold" id="playBtn" type="button">Let's play! ✡</button>
@@ -1928,6 +1950,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   function submitName() {
     const name = nameInput.value.replace(/\s+/g, ' ').trim().slice(0, 20);
     if (!name) { $('nameWarn').textContent = 'Please type your name to play'; return; }
+    if (!$('agreeBox').checked) { $('nameWarn').textContent = 'You must agree to the terms and conditions to play 😉'; return; }
     setPlayer(name);
     closeNameGate();
     toast(`Welcome, ${name}! 🕎`);
