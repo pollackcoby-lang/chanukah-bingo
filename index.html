@@ -339,6 +339,54 @@ body.host .link-btn { color: var(--gold); }
   box-shadow: 0 16px 40px rgba(0,0,0,.55);
 }
 .players-panel[hidden] { display: none; }
+/* ---- Selfies / avatars ---- */
+.avatar {
+  flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; overflow: hidden;
+  display: inline-grid; place-items: center; font-weight: 900; font-size: 15px; line-height: 1;
+  background: linear-gradient(135deg, #3c6ff0, #1e3fa8); color: #fff; border: 2px solid var(--gold);
+  box-sizing: border-box;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.leaderboard .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.leaderboard .who .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-list button .pp-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pp-list button .pp-name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.host-totals td .who-cell { display: flex; align-items: center; gap: 8px; }
+.host-totals .avatar { width: 26px; height: 26px; font-size: 12px; }
+.host-totals table { table-layout: fixed; }
+.host-totals th:nth-child(1) { width: 38%; }
+.host-totals th:nth-child(2) { width: 15%; }
+.host-totals th:nth-child(4) { width: 19%; }
+.host-totals td { overflow-wrap: anywhere; }
+.host-totals td .who-cell span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 380px) { .host-totals table { font-size: .82rem; } .host-totals td, .host-totals th { padding-left: 3px; padding-right: 3px; } .host-totals .avatar { width: 22px; height: 22px; } }
+#gateCancelBtn[hidden] { display: none; }
+.selfie-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 4px; }
+.selfie-btn {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 16px 6px 6px;
+  border-radius: 999px; border: 1.5px dashed rgba(245,197,66,.7); background: rgba(245,197,66,.08);
+  color: var(--text, #fff); font: inherit; font-weight: 800; cursor: pointer;
+}
+.selfie-btn small { color: var(--muted); font-weight: 700; }
+.selfie-preview {
+  width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  font-size: 20px; background: rgba(255,255,255,.1); border: 2px solid var(--gold); flex: 0 0 auto;
+}
+.selfie-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.selfie-remove {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--card-border);
+  background: rgba(255,255,255,.08); color: var(--muted); font-weight: 900; cursor: pointer;
+}
+.selfie-remove[hidden] { display: none; }
+.win-row { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.win-row .gift-badge { margin: 0 0 4px; }
+.win-face {
+  width: 96px; height: 96px; border-radius: 50%; overflow: hidden; border: 3px solid var(--gold);
+  box-shadow: 0 8px 20px rgba(0,0,0,.35); animation: badge-pop .6s cubic-bezier(.2,1.6,.4,1); margin-bottom: 4px;
+}
+.win-face[hidden] { display: none; }
+.win-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 380px) { .win-face, .win-row .gift-badge { width: 80px; height: 80px; } .win-row .gift-badge { font-size: 44px; } }
 /* Host-only running totals */
 .host-totals { margin: 10px 0 14px; padding: 12px; border-radius: 14px; background: rgba(245,197,66,.08); border: 1px solid rgba(245,197,66,.45); }
 .host-totals h3 { margin: 0 0 8px; font-size: 1.05rem; }
@@ -737,6 +785,15 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     <p class="gate-q" id="gateQ">What's your name?</p>
     <label for="nameInput" class="sr-only">Your name</label>
     <input class="field name-input" id="nameInput" type="text" maxlength="20" placeholder="Type your name" enterkeyhint="go" autocapitalize="words" autocorrect="off" />
+    <!-- Optional selfie: shows as a little picture next to the name -->
+    <div class="selfie-row">
+      <button class="selfie-btn" id="selfieBtn" type="button" aria-label="Add a selfie (optional)">
+        <span class="selfie-preview" id="selfiePreview" aria-hidden="true">📸</span>
+        <span class="selfie-text" id="selfieText">Add a selfie <small>(optional)</small></span>
+      </button>
+      <button class="selfie-remove" id="selfieRemove" type="button" hidden aria-label="Remove selfie">✕</button>
+      <input type="file" id="selfieInput" accept="image/*" capture="user" hidden />
+    </div>
     <!-- Terms and conditions (all in good fun) -->
     <div class="terms" tabindex="0" aria-label="Terms and conditions">
       <p class="terms-title">TERMS AND CONDITIONS</p>
@@ -757,7 +814,10 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 <!-- ===================== WINNER MODAL ===================== -->
 <div class="modal-backdrop" id="modal" aria-hidden="true">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalLabel">
-    <div class="gift-badge" id="giftBadge" aria-hidden="true"><span id="giftEmoji">🎁</span></div>
+    <div class="win-row">
+      <span class="win-face" id="winFace" hidden aria-hidden="true"></span>
+      <div class="gift-badge" id="giftBadge" aria-hidden="true"><span id="giftEmoji">🎁</span></div>
+    </div>
     <p class="label" id="modalLabel">Mazel tov! You won</p>
     <p class="prize" id="modalPrize">—</p>
     <p class="spot" id="modalSpot"></p>
@@ -1903,6 +1963,11 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     modalPrize.textContent = text;
     const badge = $('giftBadge');
     $('giftEmoji').textContent = iconFor(text);
+    const face = $('winFace'), ph = photoFor(name);
+    face.textContent = '';
+    if (ph) { const im = document.createElement('img'); im.src = ph; im.alt = ''; face.appendChild(im); }
+    face.hidden = !ph;
+    face.style.animation = 'none'; void face.offsetWidth; face.style.animation = '';
     badge.style.animation = 'none'; void badge.offsetWidth; badge.style.animation = '';   // replay the pop
     modalSpot.textContent = `Spot #${idx + 1} of ${state.prizes.length}`;
     liveRegion.textContent = `${isMe ? 'You' : name} won: ${text}`;
@@ -1997,7 +2062,9 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       if (state.player && p.name.toLowerCase() === state.player.toLowerCase()) li.classList.add('me');
       const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = medals[i] || String(i + 1);
       const mid = document.createElement('div');
-      const who = document.createElement('div'); who.className = 'who'; who.textContent = p.name;
+      const who = document.createElement('div'); who.className = 'who';
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+      who.append(makeAvatar(p.name), nm);
       const what = document.createElement('div'); what.className = 'what'; what.textContent = p.prizes.map(withIcon).join(' · ');
       mid.append(who, what);
       const amt = document.createElement('span'); amt.className = 'amt'; amt.textContent = p.total ? '$' + p.total : '';
@@ -2041,7 +2108,11 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       grand += p.total;
       const tr = document.createElement('tr');
       const cards = Object.entries(p.cards).map(([k, n]) => n > 1 ? `${k} ×${n}` : k).join(', ') || '—';
-      [[p.name, ''], [String(p.spins), ''], [cards, 'cards'], ['$' + p.total, 'money']].forEach(([t, cls]) => {
+      const tdName = document.createElement('td');
+      const wc = document.createElement('span'); wc.className = 'who-cell';
+      const nm = document.createElement('span'); nm.textContent = p.name;
+      wc.append(makeAvatar(p.name), nm); tdName.appendChild(wc); tr.appendChild(tdName);
+      [[String(p.spins), ''], [cards, 'cards'], ['$' + p.total, 'money']].forEach(([t, cls]) => {
         const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; tr.appendChild(td);
       });
       body.appendChild(tr);
@@ -2106,7 +2177,9 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       b.type = 'button';
       const sel = state.player && p.name.toLowerCase() === state.player.toLowerCase();
       if (sel) b.classList.add('sel');
-      const n = document.createElement('span'); n.textContent = p.name;
+      const n = document.createElement('span'); n.className = 'pp-name';
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+      n.append(makeAvatar(p.name), nm);
       const t = document.createElement('span'); t.textContent = sel ? '🎯' : '';
       b.append(n, t);
       b.addEventListener('click', () => { setPlayer(p.name); togglePlayers(false); toast(`🎯 Now spinning for ${p.name}`); });
@@ -2126,6 +2199,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     nameInput.value = '';
     $('agreeBox').checked = false;
     $('nameWarn').textContent = '';
+    pendingSelfie = null; showSelfiePreview(null);
     $('gateTitle').textContent = gateMode === 'add' ? 'Add another player' : 'Welcome to Chanukah Bingo 2026';
     $('gateQ').textContent = gateMode === 'add' ? 'What\'s their name?' : 'What\'s your name?';
     $('gateCancelBtn').hidden = gateMode !== 'add';
@@ -2141,10 +2215,68 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     nameInput.blur();
   }
 
-  async function addPlayer(name) {
+  /* ---- Selfies: shrink to a small square JPEG so it's quick to share ---- */
+  const SELFIE_PX = 128;
+  var pendingSelfie = null;
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const side = Math.min(img.naturalWidth, img.naturalHeight);
+          const sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+          const c = document.createElement('canvas');
+          c.width = c.height = SELFIE_PX;
+          const g = c.getContext('2d');
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(img, sx, sy, side, side, 0, 0, SELFIE_PX, SELFIE_PX);   // center square crop
+          let q = 0.72, out = c.toDataURL('image/jpeg', q);
+          while (out.length > 14000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+          resolve(out);
+        } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+      img.src = url;
+    });
+  }
+  function isPhoto(v) { return typeof v === 'string' && v.startsWith('data:image/jpeg;base64,') && v.length < 20000; }
+  function photoFor(name) {
+    if (!name) return null;
+    const p = state.players.find(x => x.name.toLowerCase() === String(name).trim().toLowerCase());
+    return p && isPhoto(p.photo) ? p.photo : null;
+  }
+  function makeAvatar(name) {
+    const a = document.createElement('span');
+    a.className = 'avatar';
+    const ph = photoFor(name);
+    if (ph) { const im = document.createElement('img'); im.src = ph; im.alt = ''; a.appendChild(im); }
+    else a.textContent = (String(name || '?').trim()[0] || '?').toUpperCase();
+    return a;
+  }
+  function showSelfiePreview(dataUrl) {
+    const pv = $('selfiePreview');
+    pv.textContent = '';
+    if (dataUrl) { const im = document.createElement('img'); im.src = dataUrl; im.alt = ''; pv.appendChild(im); }
+    else pv.textContent = '📸';
+    $('selfieText').innerHTML = dataUrl ? 'Looking good! <small>(tap to retake)</small>' : 'Add a selfie <small>(optional)</small>';
+    $('selfieRemove').hidden = !dataUrl;
+  }
+  $('selfieBtn').addEventListener('click', () => { $('selfieInput').value = ''; $('selfieInput').click(); });
+  $('selfieRemove').addEventListener('click', () => { pendingSelfie = null; showSelfiePreview(null); });
+  $('selfieInput').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    $('selfieText').textContent = 'Loading…';
+    try { pendingSelfie = await shrinkPhoto(f); showSelfiePreview(pendingSelfie); }
+    catch (err) { console.error(err); pendingSelfie = null; showSelfiePreview(null); toast('Couldn’t use that photo. Try again or skip it'); }
+  });
+
+  async function addPlayer(name, photo) {
     const existing = state.players.find(p => p.name.toLowerCase() === name.toLowerCase());
     if (existing) { setPlayer(existing.name); return; }
     const entry = { name, time: Date.now() };
+    if (isPhoto(photo)) entry.photo = photo;
     if (live.on) {
       const now = serverNow();
       entry.time = now;
@@ -2163,8 +2295,9 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     const name = nameInput.value.replace(/\s+/g, ' ').trim().slice(0, 20);
     if (!name) { $('nameWarn').textContent = 'Please type a name to play'; return; }
     if (!$('agreeBox').checked) { $('nameWarn').textContent = 'You must agree to the terms and conditions to play 😉'; return; }
+    const photo = pendingSelfie;
     closeNameGate();
-    await addPlayer(name);
+    await addPlayer(name, photo);
     toast(gateMode === 'add' ? `Added ${name}! Now spinning for ${name} 🎯` : `Welcome, ${name}! 🕎`);
   }
   $('playBtn').addEventListener('click', submitName);
