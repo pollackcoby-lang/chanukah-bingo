@@ -78,6 +78,7 @@ header.topbar {
   font-size: clamp(1.25rem, 3.4vw, 2.1rem);
 }
 .brand h1 .gold {
+  display: block;            /* "Chanukah Bingo" on its own line */
   background: linear-gradient(90deg, #fff1b8, var(--gold), var(--gold-2));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
@@ -272,6 +273,29 @@ kbd {
 .recent-title { margin: 0 0 10px; font-size: 1rem; font-weight: 900; color: var(--muted); }
 .history-list .who { color: var(--gold); font-weight: 900; flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .history-list li { min-width: 0; }
+
+.code-input { letter-spacing: .6em; font-size: 28px; font-weight: 900; max-width: 220px; margin: 0 auto 6px; display: block; }
+.host-link-row { text-align: center; margin: 18px 0 0; }
+.link-btn { background: none; border: 0; color: var(--muted); font-weight: 800; font-size: .9rem; min-height: 48px; padding: 0 16px; text-decoration: underline; text-underline-offset: 3px; }
+body.host .link-btn { color: var(--gold); }
+
+/* Background music card (YouTube requires the player to stay visible) */
+.music-card {
+  position: fixed; z-index: 40;
+  left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom));
+  width: 224px; padding: 8px 8px 10px; border-radius: 14px;
+  background: rgba(8, 18, 60, .92); border: 2px solid var(--gold);
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+.music-card[hidden] { display: none; }
+.music-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-weight: 900; font-size: .8rem; }
+.music-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-head button { min-height: 32px; min-width: 32px; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(255,255,255,.08); font-weight: 900; }
+.music-player { width: 208px; height: 117px; border-radius: 8px; overflow: hidden; background: #000; }
+.music-player iframe { width: 100%; height: 100%; display: block; border: 0; }
+.music-tip { margin: 6px 0 0; font-size: .72rem; color: var(--muted); font-weight: 700; }
+.music-tip[hidden] { display: none; }
+@media (max-width: 960px) { .app { padding-bottom: 190px; } }
 
 /* Guests never see host controls */
 body:not(.host) .host-only { display: none !important; }
@@ -472,6 +496,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     <div class="toolbar">
       <span class="live-pill" id="livePill" hidden>⚪ Connecting…</span>
       <button class="btn player-chip" id="playerChip" type="button" title="Change your name">👤 <span id="playerName">Add your name</span></button>
+      <button class="btn" id="musicBtn" type="button" aria-pressed="true" title="Background music on / off">🎵 Music on</button>
       <button class="btn" id="muteBtn" type="button" aria-pressed="false" title="Mute / unmute sound effects">🔊 Sound on</button>
       <button class="btn host-only" id="shuffleBtn" type="button" title="Shuffle slice order">🔀 Shuffle</button>
     </div>
@@ -550,9 +575,8 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       <div class="host-only host-tools">
       <div class="host-bar">🔑 Host mode: only you see these controls <button class="btn small" id="exitHostBtn" type="button">Exit host mode</button></div>
       <div class="live-host" id="liveHost" hidden>
-        <p class="small-note" id="liveHostInfo">Sign in to control the live game.</p>
-        <button class="btn gold" id="hostSignInBtn" type="button">🔐 Sign in as host (Google)</button>
-        <button class="btn blue" id="saveLiveBtn" type="button" hidden>💾 Save this list to the live wheel</button>
+        <p class="small-note">Changes here update every phone. Edit the list, then tap Save.</p>
+        <button class="btn blue" id="saveLiveBtn" type="button">💾 Save this list to the live wheel</button>
       </div>
       <label for="bulkText" class="sr-only">Prizes, one per line</label>
       <textarea class="field" id="bulkText" spellcheck="false"
@@ -580,6 +604,24 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     <h3 class="recent-title">Latest wins</h3>
     <ul class="history-list" id="historyList"></ul>
   </section>
+  <p class="host-link-row"><button class="link-btn" id="hostLinkBtn" type="button">🔑 Host</button></p>
+</div>
+
+<!-- ===================== HOST PASSCODE ===================== -->
+<div class="modal-backdrop" id="hostGate" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hostGateTitle">
+    <div class="icon" aria-hidden="true">🔑</div>
+    <p class="label" id="hostGateTitle">Host sign-in</p>
+    <p class="gate-q">Enter the 4-digit passcode</p>
+    <label for="hostCode" class="sr-only">Host passcode</label>
+    <input class="field name-input code-input" id="hostCode" type="password" inputmode="numeric" pattern="[0-9]*"
+           maxlength="4" autocomplete="off" placeholder="••••" enterkeyhint="go" />
+    <p class="warn" id="hostWarn"></p>
+    <div class="modal-actions"><div class="row">
+      <button class="btn" id="hostCancelBtn" type="button">Cancel</button>
+      <button class="btn gold" id="hostUnlockBtn" type="button">Unlock 🔓</button>
+    </div></div>
+  </div>
 </div>
 
 <!-- ===================== NAME GATE ===================== -->
@@ -614,6 +656,16 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       </div>
     </div>
   </div>
+</div>
+
+<!-- ===================== BACKGROUND MUSIC ===================== -->
+<div class="music-card" id="musicCard" hidden>
+  <div class="music-head">
+    <span>🎵 Candlelight · The Maccabeats</span>
+    <button type="button" id="musicCloseBtn" aria-label="Turn music off">✕</button>
+  </div>
+  <div class="music-player"><div id="ytPlayer"></div></div>
+  <p class="music-tip" id="musicTip" hidden>Tap ▶ on the video to start the music</p>
 </div>
 
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -1606,13 +1658,67 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
      (prize box, reset, clear, shuffle, share link, clear log) appear only on a
      device opened once with the secret host link: yoursite#host-latkes
      Change HOST_CODE to pick your own secret word. */
-  const HOST_CODE = 'latkes';
+  const HOST_CODE = 'latkes';        // old link #host-latkes still opens the passcode box
   const HOST_KEY = 'chanukahBingo.host.v1';
   function setHost(on) {
     document.body.classList.toggle('host', on);
     writeStore(HOST_KEY, on);
+    if (typeof updateLiveHostUI === 'function') updateLiveHostUI();
   }
-  $('exitHostBtn').addEventListener('click', () => { setHost(false); toast('Host mode off: this device now looks like a guest'); });
+  $('exitHostBtn').addEventListener('click', async () => {
+    setHost(false);
+    if (live.on && live.auth) { try { await live.authMod.signOut(live.auth); } catch { /* ignore */ } }
+    live.hostOk = false;
+    toast('Host mode off: this device now looks like a guest');
+  });
+
+  /* Host passcode. In the live game the code is checked by the database's
+     private rules (it is NOT in this public page): the device signs in
+     anonymously and tries to register itself as host with the code. */
+  const hostGate = $('hostGate');
+  const hostCode = $('hostCode');
+  function openHostGate() {
+    if (document.body.classList.contains('host')) { toast('🔑 You’re already the host on this device'); return; }
+    hostCode.value = '';
+    $('hostWarn').textContent = '';
+    hostGate.classList.add('open');
+    hostGate.setAttribute('aria-hidden', 'false');
+    setTimeout(() => hostCode.focus(), 60);
+  }
+  function closeHostGate() {
+    hostGate.classList.remove('open');
+    hostGate.setAttribute('aria-hidden', 'true');
+    hostCode.blur();
+  }
+  async function tryUnlock() {
+    const code = hostCode.value.trim();
+    if (!/^\d{4}$/.test(code)) { $('hostWarn').textContent = 'Enter all 4 digits'; return; }
+    $('hostWarn').textContent = 'Checking…';
+    if (!live.on) {                        // offline/preview: host tools for this device only
+      setHost(true); closeHostGate(); toast('🔑 Host tools unlocked on this device'); return;
+    }
+    try {
+      const a = live.authMod;
+      if (!live.auth.currentUser) await a.signInAnonymously(live.auth);
+      const uid = live.auth.currentUser.uid;
+      await live.fb.set(live.fb.ref(live.db, 'hosts/' + uid), code);   // rules accept only the right code
+      live.hostOk = true;
+      setHost(true);
+      closeHostGate();
+      toast('🔑 Host unlocked! You can restart, edit and shuffle');
+      if (!live.game || !live.game.prizes) seedGame();
+    } catch (err) {
+      console.error(err);
+      $('hostWarn').textContent = 'Wrong passcode. Try again';
+      hostCode.value = '';
+      hostCode.focus();
+    }
+  }
+  $('hostUnlockBtn').addEventListener('click', tryUnlock);
+  $('hostCancelBtn').addEventListener('click', closeHostGate);
+  hostCode.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); } });
+  hostCode.addEventListener('input', () => { hostCode.value = hostCode.value.replace(/\D/g, '').slice(0, 4); if (hostCode.value.length === 4) tryUnlock(); });
+  $('hostLinkBtn').addEventListener('click', openHostGate);
 
   // Grouped "prizes left" list, e.g. "Amazon 10$ ×10"
   function renderLeft() {
@@ -1643,8 +1749,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   // If the page was opened from a shared link, load those prizes
   function loadFromHash() {
     if (location.hash === '#host-' + HOST_CODE) {
-      setHost(true);
-      toast('🔑 Host mode on for this device');
+      setTimeout(openHostGate, 300);
       try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
       return true;
     }
@@ -1956,11 +2061,11 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     }
   }
 
-    function isHost() { return !!(live.user && live.user.email && live.user.email.toLowerCase() === HOST_EMAIL); }
+    function isHost() { return live.on ? !!live.hostOk : document.body.classList.contains('host'); }
 
   // Host-only changes (reset, edit, shuffle, clear). The database rules also enforce this.
   async function hostWrite(changes, okMsg) {
-    if (!isHost()) { toast('Sign in as the host first (Host mode → Sign in)'); return; }
+    if (!isHost()) { toast('Unlock host first (🔑 Host at the bottom)'); return; }
     try {
       await live.fb.update(live.fb.ref(live.db, 'game'), changes);
       if (okMsg) toast(okMsg);
@@ -1971,20 +2076,8 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   }
 
   function updateLiveHostUI() {
-    $('liveHost').hidden = !live.on;
-    if (!live.on) return;
-    const info = $('liveHostInfo');
-    const signIn = $('hostSignInBtn');
-    if (!live.user) {
-      info.textContent = 'Sign in to control the live game (reset, edit, shuffle, clear).';
-      signIn.hidden = false; $('saveLiveBtn').hidden = true;
-    } else if (isHost()) {
-      info.textContent = `✅ Signed in as host (${live.user.email || 'host'}). Edit the list, then tap Save.`;
-      signIn.hidden = true; $('saveLiveBtn').hidden = false;
-    } else {
-      info.textContent = `Signed in as ${live.user.email || 'someone else'}, which isn't the host account.`;
-      signIn.hidden = true; $('saveLiveBtn').hidden = true;
-    }
+    const box = $('liveHost');
+    if (box) box.hidden = !live.on;
   }
 
   async function startLive() {
@@ -2007,9 +2100,17 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       dbMod.onValue(dbMod.ref(live.db, '.info/serverTimeOffset'), s => { live.offset = s.val() || 0; });
       dbMod.onValue(dbMod.ref(live.db, '.info/connected'), s => setLivePill(s.val() ? '🟢 Live' : '🔴 Reconnecting…', s.val()));
       dbMod.onValue(dbMod.ref(live.db, 'game'), s => onGame(s.val()));
-      authMod.onAuthStateChanged(live.auth, u => {
-        live.user = u; updateLiveHostUI();
-        if (live.loaded && (!live.game || !live.game.prizes)) seedGame();
+      authMod.onAuthStateChanged(live.auth, async (u) => {
+        live.user = u;
+        live.hostOk = false;
+        if (u) {
+          try {
+            const snap = await dbMod.get(dbMod.ref(live.db, 'hosts/' + u.uid));
+            live.hostOk = snap.exists();
+          } catch { live.hostOk = false; }
+        }
+        setHost(live.hostOk);
+        if (live.hostOk && live.loaded && (!live.game || !live.game.prizes)) seedGame();
       });
       updateLiveHostUI();
     } catch (err) {
@@ -2019,11 +2120,6 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     }
   }
 
-  $('hostSignInBtn').addEventListener('click', async () => {
-    if (!live.auth) return;
-    try { await live.authMod.signInWithPopup(live.auth, new live.authMod.GoogleAuthProvider()); }
-    catch (err) { console.error(err); toast('Sign-in didn’t finish'); }
-  });
   $('saveLiveBtn').addEventListener('click', () => {
     const lines = parseLines(bulkText.value).slice(0, MAX_SPOTS);
     hostWrite({ prizes: toPrizeObj(lines), spin: null }, `Saved ${lines.length} prizes to the live wheel`);
@@ -2110,6 +2206,71 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     else { confettiRaf = null; cctx.clearRect(0, 0, W, H); }
   }
 
+  /* ---------------- 10b. BACKGROUND MUSIC (YouTube, on repeat) ----------------
+     "Candlelight" by the Maccabeats plays on loop. Phones only allow music
+     after a tap, so it starts on the first tap anywhere (e.g. "Let's play!").
+     If a phone still blocks it, the card says to tap ▶ on the video once. */
+  const MUSIC_VIDEO_ID = 'qSJCSR4MuhU';
+  const MUSIC_KEY = 'chanukahBingo.music.v1';
+  const music = { want: readStore(MUSIC_KEY, true) !== false, player: null, ready: false, failed: false, playing: false };
+  const musicBtn = $('musicBtn');
+  const musicCard = $('musicCard');
+
+  function updateMusicUI() {
+    musicBtn.textContent = music.want ? '🎵 Music on' : '🎵 Music off';
+    musicBtn.setAttribute('aria-pressed', String(music.want));
+    musicCard.hidden = !music.want || music.failed;
+  }
+  function loadYouTube() {
+    if (window.YT && window.YT.Player) { createPlayer(); return; }
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); createPlayer(); };
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.onerror = () => { music.failed = true; updateMusicUI(); };
+    document.head.appendChild(tag);
+  }
+  function createPlayer() {
+    if (music.player) return;
+    music.player = new YT.Player('ytPlayer', {
+      videoId: MUSIC_VIDEO_ID,
+      width: 208, height: 117,
+      playerVars: { loop: 1, playlist: MUSIC_VIDEO_ID, playsinline: 1, controls: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: () => { music.ready = true; try { music.player.setVolume(35); } catch { /* ignore */ } if (music.want && music.gestured) startMusic(); },
+        onStateChange: (e) => {
+          music.playing = e.data === YT.PlayerState.PLAYING;
+          if (music.playing) $('musicTip').hidden = true;
+          if (e.data === YT.PlayerState.ENDED && music.want) music.player.playVideo();   // loop
+        },
+        onError: () => { music.failed = true; updateMusicUI(); toast('The music couldn’t play here'); }
+      }
+    });
+  }
+  function startMusic() {
+    if (!music.want || !music.ready) return;
+    try { music.player.playVideo(); } catch { /* ignore */ }
+    // If the phone blocked it, show a hint to tap ▶ once
+    setTimeout(() => { if (music.want && !music.playing) $('musicTip').hidden = false; }, 1500);
+  }
+  function setMusic(on) {
+    music.want = on;
+    writeStore(MUSIC_KEY, on);
+    updateMusicUI();
+    if (on) startMusic();
+    else if (music.ready) { try { music.player.pauseVideo(); } catch { /* ignore */ } }
+  }
+  musicBtn.addEventListener('click', () => setMusic(!music.want));
+  $('musicCloseBtn').addEventListener('click', () => setMusic(false));
+  // First tap anywhere starts the music (phones require a tap)
+  ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+    if (music.gestured) return;
+    music.gestured = true;
+    if (music.want) startMusic();
+  }, { capture: true, passive: true }));
+  updateMusicUI();
+  loadYouTube();
+
   /* ---------------- 11. EVENTS & INIT ---------------- */
   spinBtn.addEventListener('click', spin);
   shuffleBtn.addEventListener('click', shufflePrizes);
@@ -2171,7 +2332,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 
   // Keyboard: Space spins (unless typing), Escape closes pop-up, Tab stays inside pop-up
   document.addEventListener('keydown', (e) => {
-    if (nameGate.classList.contains('open')) return;
+    if (nameGate.classList.contains('open') || hostGate.classList.contains('open')) return;
     if (modal.classList.contains('open')) {
       if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
       if (e.key === 'Tab') {
@@ -2215,7 +2376,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 
   resize();
   applyLines(startLines, { writeBox: true });
-  if (readStore(HOST_KEY, false) === true) document.body.classList.add('host');
+  if (!FIREBASE_CONFIG && readStore(HOST_KEY, false) === true) document.body.classList.add('host');
   loadFromHash();          // a shared link wins over what's saved on this device
   setPlayer(String(readStore(NAME_KEY, '') || ''));
   renderHistory();
