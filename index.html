@@ -282,7 +282,7 @@ body.host .link-btn { color: var(--gold); }
 /* Background music card (YouTube requires the player to stay visible) */
 .music-card {
   position: fixed; z-index: 40;
-  left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));   /* bottom-right, clear of the wheel */
   width: 224px; padding: 8px 8px 10px; border-radius: 14px;
   background: rgba(8, 18, 60, .92); border: 2px solid var(--gold);
   box-shadow: 0 10px 30px rgba(0,0,0,.45);
