@@ -1446,7 +1446,11 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   }
 
   // Apply the current lines: update spots, counter, storage and the wheel face
+  // Always write prices dollar-sign first: "Amazon 10$" -> "Amazon $10"
+  const fixPrice = (t) => String(t).replace(/(\d+(?:\.\d+)?)\s*\$/g, '$$$1');
+
   function applyLines(lines, { writeBox = false } = {}) {
+    lines = lines.map(fixPrice);
     state.lines = lines;
     state.prizes = lines.slice(0, MAX_SPOTS);
     if (writeBox && !(live.on && document.activeElement === bulkText)) bulkText.value = lines.join('\n');
@@ -2140,13 +2144,13 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   window.addEventListener('resize', () => { resize(); sizeConfetti(); });
 
   // Load saved data (first visit gets the 100 sample prizes)
-  const saved = readStore(STORAGE.prizes, null);
+  const saved = readStore(STORAGE.prizes, null) ?? readStore('chanukahBingo.prizes.v2', null);
   const startLines = Array.isArray(saved)
     ? saved.filter(t => typeof t === 'string' && t.trim()).map(t => t.trim())
     : SAMPLE_PRIZES.slice(0, MAX_SPOTS);
   const savedHistory = readStore(STORAGE.history, []);
   state.history = Array.isArray(savedHistory)
-    ? savedHistory.filter(h => h && typeof h.text === 'string' && h.name).slice(0, MAX_HISTORY)   // old wins saved before names existed are dropped
+    ? savedHistory.filter(h => h && typeof h.text === 'string' && h.name).slice(0, MAX_HISTORY).map(h => ({ ...h, text: fixPrice(h.text) }))   // old wins saved before names existed are dropped
     : [];
   setMuted(readStore(STORAGE.muted, false) === true);
   state.rotation = fairFloat() * TAU;
