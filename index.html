@@ -213,9 +213,10 @@ header.topbar {
   transition: transform .15s ease, filter .2s ease;
 }
 .spin-btn .dreidel { width: 100%; height: 100%; display: block; overflow: visible; }
-.spin-btn:hover:not(:disabled) { transform: translate(-50%, -52%) scale(1.07); }
-.spin-btn:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.97); }
-.spin-btn:disabled { cursor: not-allowed; }
+.spin-btn:hover:not(:disabled):not(.busy) { transform: translate(-50%, -52%) scale(1.07); }
+.spin-btn:active:not(:disabled):not(.busy) { transform: translate(-50%, -50%) scale(0.97); }
+.spin-btn:disabled, .spin-btn.busy { cursor: not-allowed; }
+.spin-btn.busy:hover, .spin-btn.busy:active { transform: translate(-50%, -50%); }
 .spin-btn:focus-visible { outline: none; filter: drop-shadow(0 0 10px rgba(255,213,74,.95)); }
 /* idle: the dreidel gently bobs, inviting a tap */
 .spin-btn.pulse .dreidel { animation: dreidel-bob 1.8s ease-in-out infinite; }
@@ -363,6 +364,37 @@ body.host .link-btn { color: var(--gold); }
 #gateCancelBtn[hidden] { display: none; }
 #muteBtn[hidden] { display: none !important; }
 .toolbar #shuffleBtn { grid-column: 1 / -1; }
+/* 1. Menorah fills up as the game goes on */
+.menorah .flame.unlit { opacity: 0; animation: none; }
+.menorah .flame.just-lit { animation: candle-pop .9s ease-out, flicker 1.4s ease-in-out .9s infinite; }
+@keyframes candle-pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.6); opacity: 1; } 100% { transform: scale(1); } }
+/* 3. Big win: gold flash across the whole screen */
+.gold-flash { position: fixed; inset: 0; z-index: 140; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(255,236,150,.95), rgba(245,197,66,.55) 40%, rgba(245,197,66,0) 75%); }
+.gold-flash.on { animation: gold-flash 1.4s ease-out; }
+@keyframes gold-flash { 0% { opacity: 0; } 12% { opacity: 1; } 35% { opacity: .35; } 50% { opacity: .85; } 100% { opacity: 0; } }
+.modal.big-win { box-shadow: 0 0 0 4px var(--gold), 0 0 60px rgba(245,197,66,.8); }
+.modal.big-win .label { color: var(--gold); }
+/* 4. Last 10 spots hype */
+.hype { margin: 6px auto 0; padding: 8px 16px; border-radius: 999px; width: fit-content; max-width: 92%;
+  font-weight: 900; font-size: 1.05rem; color: #2a0a00; text-align: center;
+  background: linear-gradient(135deg, #ffd36b, #ff8a3d); box-shadow: 0 6px 18px rgba(255,138,61,.45); animation: hype-pulse 1.6s ease-in-out infinite; }
+.hype[hidden] { display: none; }
+@keyframes hype-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+/* 6. Awards */
+#awardsModal { z-index: 125; }
+.awards-trophy { font-size: 56px; line-height: 1; margin-top: 4px; animation: badge-pop .7s cubic-bezier(.2,1.6,.4,1); }
+.awards-title { font-size: 1.35rem; font-weight: 900; margin: 6px 0 12px; color: var(--gold); }
+.awards-list { display: flex; flex-direction: column; gap: 10px; text-align: left; margin-bottom: 14px; }
+.award { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid var(--card-border); }
+.award .aemo { font-size: 30px; flex: 0 0 auto; }
+.award .atext { min-width: 0; flex: 1; }
+.award .atitle { font-size: .78rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--sky); }
+.award .awho { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 1.1rem; margin-top: 3px; flex-wrap: wrap; }
+.award .awho .avatar { width: 28px; height: 28px; font-size: 12px; }
+.award .adetail { color: var(--muted); font-weight: 700; font-size: .88rem; margin-top: 2px; }
+.awards-modal #awardsDone { width: 100%; }
+.hint .awards-link { background: none; border: 0; color: var(--gold); font: inherit; font-weight: 900; text-decoration: underline; cursor: pointer; padding: 0; }
 /* ---- Confirm player switch ---- */
 #switchModal { z-index: 120; }
 .switch-modal { text-align: center; }
@@ -740,6 +772,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
           </svg>
         </button>
       </div>
+      <p class="hype" id="hype" hidden></p>
       <p class="hint" id="hint">Click <strong>SPIN</strong> or press <kbd>Space</kbd> · every spot has an equal chance</p>
       <p class="sr-only" id="liveRegion" aria-live="polite"></p>
     </section>
@@ -853,6 +886,18 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     </div></div>
   </div>
 </div>
+
+<!-- ===================== END-OF-GAME AWARDS ===================== -->
+<div class="modal-backdrop" id="awardsModal" aria-hidden="true">
+  <div class="modal gelt-modal awards-modal" role="dialog" aria-modal="true" aria-labelledby="awardsTitle">
+    <button class="gelt-close" id="awardsClose" type="button" aria-label="Close">✕</button>
+    <div class="awards-trophy" aria-hidden="true">🏆</div>
+    <p class="awards-title" id="awardsTitle">Game over! Here are the awards</p>
+    <div class="awards-list" id="awardsList"></div>
+    <button class="btn gold" id="awardsDone" type="button">Chag Sameach! 🕎</button>
+  </div>
+</div>
+<div class="gold-flash" id="goldFlash" aria-hidden="true"></div>
 
 <!-- ===================== CONFIRM PLAYER SWITCH ===================== -->
 <div class="modal-backdrop" id="switchModal" aria-hidden="true">
@@ -1671,15 +1716,28 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 
   function setSpinningUI(on) {
     state.spinning = on;
-    spinBtn.disabled = on;
+    spinBtn.classList.toggle('busy', on); spinBtn.setAttribute('aria-disabled', on ? 'true' : 'false');
     shuffleBtn.disabled = on;
     bulkText.readOnly = on;
     panel.classList.toggle('locked', on);
     spinBtn.classList.toggle('pulse', !on && state.prizes.length >= 2);
   }
 
+  // Friendly "please wait" when someone taps SPIN while a spin is happening
+  let lastWaitToast = 0;
+  function pleaseWait(name, finishing) {
+    const t = Date.now();
+    if (t - lastWaitToast < 1200) return;           // don't stack messages on repeated taps
+    lastWaitToast = t;
+    toast(finishing || !name ? '⏳ One sec, the next spin opens in a moment' : `⏳ Please wait, ${name} is spinning…`);
+  }
+  function spinnerName() {
+    return (live.game && live.game.spin && live.game.spin.name) || (spinPlan && spinPlan.name) || '';
+  }
+
   function spin() {
-    if (state.spinning || modal.classList.contains('open')) return;
+    if (state.spinning) { pleaseWait(spinnerName()); return; }
+    if (modal.classList.contains('open')) { pleaseWait('', true); return; }
     if (!state.player) {
       if (state.players.length) { togglePlayers(true); toast('Pick who’s spinning first 🎯'); }
       else openNameGate('first');
@@ -1772,6 +1830,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     renderLeft();
     renderFace();
     spinBtn.classList.toggle('pulse', !state.spinning && state.prizes.length >= 2);
+    if (typeof updateHype === 'function') { updateHype(); checkGameOver(); }
   }
 
   function updateCounter() {
@@ -2044,7 +2103,11 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     lastFocus = document.activeElement;
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    const big = isBigWin(text);
+    modal.querySelector('.modal').classList.toggle('big-win', big);
+    if (big) $('modalLabel').textContent = '🃏 WILD CARD! ' + $('modalLabel').textContent;
     launchConfetti();
+    if (big) bigWinEffects();
     setTimeout(() => closeModalBtn.focus(), 50);
     // Close by itself after 8 seconds so every screen moves on to the updated wheel
     clearTimeout(autoCloseTimer);
@@ -2069,6 +2132,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     pendingWinner = null;
     state.winIdx = null;           // end the light show
     if (live.on && !state.spinning) showLiveState();
+    checkGameOver();
     if (lastFocus && document.contains(lastFocus) && lastFocus !== bulkText) lastFocus.focus();
     else spinBtn.focus();
   }
@@ -2106,6 +2170,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     historyBadge.textContent = state.history.length;
     renderHostTotals();
     if (typeof renderGelt === 'function') renderGelt();
+    if (typeof updateMenorah === 'function') updateMenorah();
 
     if (!state.history.length) {
       const li = document.createElement('li');
@@ -2455,6 +2520,124 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   $('geltClose').addEventListener('click', closeGelt);
   $('geltModal').addEventListener('click', (e) => { if (e.target === $('geltModal')) closeGelt(); });
 
+  /* ================= EXTRAS: menorah, big wins, last spots, awards ================= */
+  function liveOn() { try { return !!live.on; } catch (e) { return false; } }
+  function roundId() { try { return (live.game && live.game.round) || 'offline'; } catch (e) { return 'offline'; } }
+
+  // 1. Light one more menorah candle every 10 spins (the shamash in the middle is always lit)
+  var CANDLE_ORDER = [8, 7, 6, 5, 3, 2, 1, 0];      // lit right to left, like the real thing
+  var litCandles = -1;
+  function updateMenorah() {
+    const flames = document.querySelectorAll('.menorah .flame');
+    if (flames.length !== 9) return;
+    const lit = Math.min(8, Math.floor(state.history.length / 10));
+    flames.forEach((f, i) => { if (i !== 4) f.classList.add('unlit'); });
+    CANDLE_ORDER.slice(0, lit).forEach(i => flames[i].classList.remove('unlit'));
+    if (litCandles >= 0 && lit > litCandles) {
+      const f = flames[CANDLE_ORDER[lit - 1]];
+      f.classList.remove('just-lit'); void f.getBBox(); f.classList.add('just-lit');
+      toast(`🕎 Candle ${lit} is lit! ${lit * 10} spins so far`);
+    }
+    litCandles = lit;
+  }
+
+  // 3. Big win (Wild Card): gold flash, extra confetti, bigger sound
+  function isBigWin(text) { return /wild/i.test(String(text)); }
+  function playFanfare() {
+    if (state.muted || !audio) return;
+    const t0 = audio.currentTime + 0.35;
+    const master = audio.createGain(); master.gain.value = 0.18; master.connect(audio.destination);
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f;
+      const st = t0 + i * 0.07;
+      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.5, st + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, st + 1.2);
+      o.connect(g).connect(master); o.start(st); o.stop(st + 1.3);
+    });
+  }
+  function bigWinEffects() {
+    const fl = $('goldFlash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+    setTimeout(launchConfetti, 700);
+    playFanfare();
+    try { if (navigator.vibrate) navigator.vibrate([80, 60, 160]); } catch (e) {}
+  }
+
+  // 4. Hype when only a few spots are left
+  function updateHype() {
+    const el = $('hype'); if (!el) return;
+    const n = state.prizes.length;
+    if (n >= 1 && n <= 10) {
+      el.textContent = n === 1 ? '🔥 Last spot! Whoever spins next wins it' : `🔥 Only ${n} spots left!`;
+      el.hidden = false;
+    } else el.hidden = true;
+  }
+
+  // 6. End-of-game awards
+  function computeAwards() {
+    const per = new Map();
+    state.history.forEach(h => {
+      if (!h.name) return;
+      const k = h.name.trim().toLowerCase();
+      if (!per.has(k)) per.set(k, { name: h.name.trim(), total: 0, spins: 0, lose: 0, steal: 0, give: 0, wild: 0, amazon: 0 });
+      const p = per.get(k), v = prizeValue(h.text), t = String(h.text);
+      p.spins++; p.total += v;
+      if (/lose/i.test(t)) p.lose++;
+      if (/steal|swipe/i.test(t)) p.steal++;
+      if (/give/i.test(t)) p.give++;
+      if (/wild/i.test(t)) p.wild++;
+      if (/amazon/i.test(t)) p.amazon += v;
+    });
+    const people = [...per.values()];
+    const top = (key) => {
+      const best = Math.max(0, ...people.map(p => p[key]));
+      return best > 0 ? { best, names: people.filter(p => p[key] === best).map(p => p.name) } : null;
+    };
+    const list = [];
+    const add = (emo, title, key, detail) => { const t = top(key); if (t) list.push({ emo, title, names: t.names, detail: detail(t.best) }); };
+    add('💰', 'Biggest Winner', 'total', b => `$${b} in gift cards`);
+    add('🎲', 'Spin Champ', 'spins', b => `${b} spin${b > 1 ? 's' : ''}`);
+    add('📦', 'Amazon Champ', 'amazon', b => `$${b} of Amazon`);
+    add('🃏', 'Wild One', 'wild', b => `${b} Wild Card${b > 1 ? 's' : ''}`);
+    add('🦹', 'Master Thief', 'steal', b => `${b} Steal a Card`);
+    add('🎁', 'Most Generous', 'give', b => `${b} Give a Card`);
+    add('😬', 'Most Unlucky', 'lose', b => `${b} Lose a Card`);
+    return list;
+  }
+  function openAwards() {
+    const list = $('awardsList'); list.textContent = '';
+    computeAwards().forEach(a => {
+      const row = document.createElement('div'); row.className = 'award';
+      const e = document.createElement('span'); e.className = 'aemo'; e.textContent = a.emo;
+      const tx = document.createElement('div'); tx.className = 'atext';
+      const t = document.createElement('div'); t.className = 'atitle'; t.textContent = a.title;
+      const w = document.createElement('div'); w.className = 'awho';
+      a.names.forEach((n, i) => { if (i) w.append(' & '); const sp = document.createElement('span'); sp.textContent = n; w.append(makeAvatar(n), sp); });
+      const d = document.createElement('div'); d.className = 'adetail'; d.textContent = a.detail;
+      tx.append(t, w, d); row.append(e, tx); list.appendChild(row);
+    });
+    togglePlayers(false);
+    const m = $('awardsModal'); m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
+    launchConfetti(); setTimeout(launchConfetti, 600);
+  }
+  function closeAwards() { const m = $('awardsModal'); m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
+  $('awardsClose').addEventListener('click', closeAwards);
+  $('awardsDone').addEventListener('click', closeAwards);
+  $('awardsModal').addEventListener('click', (e) => { if (e.target === $('awardsModal')) closeAwards(); });
+  function checkGameOver() {
+    const over = state.prizes.length === 0 && state.history.some(h => h.name);
+    if (!over) return;
+    if (state.spinning || modal.classList.contains('open')) return;   // wait until the last pop-up closes
+    const h = $('hint');
+    if (h) {
+      h.textContent = '🎉 Game over! ';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'awards-link'; b.textContent = '🏆 See the awards';
+      b.addEventListener('click', openAwards); h.appendChild(b);
+    }
+    const key = 'chanukahBingo.awards.' + roundId();
+    let seen = false; try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
+    if (!seen) { try { localStorage.setItem(key, '1'); } catch (e) {} setTimeout(openAwards, 500); }
+  }
+
   async function addPlayer(name, photo) {
     const existing = state.players.find(p => p.name.toLowerCase() === name.toLowerCase());
     if (existing) { setPlayer(existing.name); return; }
@@ -2632,7 +2815,10 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     if (live.failed) { toast('📶 Can’t reach the game. Check your internet and reload.'); return; }
     if (!live.connected) { toast('📶 Reconnecting… wait a second and try again'); return; }
     if (!g) { toast('The host hasn’t started the game yet'); return; }
-    if (g.spin && now < g.spin.startedAt + g.spin.duration + 1500) { toast('Someone else is spinning. Wait your turn!'); return; }
+    if (g.spin && now < g.spin.startedAt + g.spin.duration + 1500) {
+      pleaseWait(g.spin.name, now >= g.spin.startedAt + g.spin.duration);
+      return;
+    }
     const entries = prizeEntries(g.prizes);
     const n = entries.length;
     if (n === 0) { toast('Every prize has been won! 🎉'); return; }
@@ -2648,7 +2834,9 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     const histKey = 'h' + now.toString(36) + fairInt(1e9).toString(36);
     const spinId = now.toString(36) + '-' + fairInt(1e9).toString(36);
 
-    spinBtn.disabled = true;
+    if (live.writing) return;                          // ignore a double tap while our spin is being saved
+    live.writing = true;
+    spinBtn.classList.add('busy');
     try {
       // One atomic write: remove the won spot, add the win, record the spin.
       // The database rules reject it if someone else's spin is still running.
@@ -2665,7 +2853,8 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
       console.error(err);
       toast('Someone else just spun. Wait your turn!');
     } finally {
-      if (!state.spinning) spinBtn.disabled = false;
+      live.writing = false;
+      if (!state.spinning) spinBtn.classList.remove('busy');
     }
   }
 
