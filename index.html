@@ -363,7 +363,7 @@ body.host .link-btn { color: var(--gold); }
 @media (max-width: 380px) { .host-totals table { font-size: .82rem; } .host-totals td, .host-totals th { padding-left: 3px; padding-right: 3px; } .host-totals .avatar { width: 22px; height: 22px; } }
 #gateCancelBtn[hidden] { display: none; }
 #muteBtn[hidden] { display: none !important; }
-.toolbar #shuffleBtn { grid-column: 1 / -1; }
+.toolbar #shuffleBtn, .toolbar #geltBtn { grid-column: 1 / -1; }
 /* 1. Menorah fills up as the game goes on */
 .menorah .flame.unlit { opacity: 0; animation: none; }
 .menorah .flame.just-lit { animation: candle-pop .9s ease-out, flicker 1.4s ease-in-out .9s infinite; }
@@ -758,7 +758,6 @@ body.night .menorah .flame.just-lit { transform-box: fill-box; transform-origin:
     <div class="toolbar">
       <span class="live-pill" id="livePill" hidden>⚪ Connecting…</span>
       <button class="btn player-chip" id="playerChip" type="button" title="Choose who is spinning">🎯 <span id="playerName">Pick a player</span></button>
-      <button class="btn" id="musicBtn" type="button" aria-pressed="true" title="Background music on / off">🎵 Music on</button>
       <button class="btn" id="muteBtn" type="button" aria-pressed="false" title="Mute / unmute sound effects" hidden>🔊 Sound on</button>
       <button class="btn gelt-btn" id="geltBtn" type="button" title="See everything you've won">🪙 My Gelt</button>
       <button class="btn host-only" id="shuffleBtn" type="button" title="Shuffle slice order">🔀 Shuffle</button>
@@ -994,16 +993,6 @@ body.night .menorah .flame.just-lit { transform-box: fill-box; transform-origin:
       </div>
     </div>
   </div>
-</div>
-
-<!-- ===================== BACKGROUND MUSIC ===================== -->
-<div class="music-card" id="musicCard" hidden>
-  <div class="music-head">
-    <span>🎵 Candlelight · The Maccabeats</span>
-    <button type="button" id="musicCloseBtn" aria-label="Turn music off">✕</button>
-  </div>
-  <div class="music-player"><div id="ytPlayer"></div></div>
-  <p class="music-tip" id="musicTip" hidden>Tap ▶ on the video to start the music</p>
 </div>
 
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -3071,71 +3060,6 @@ body.night .menorah .flame.just-lit { transform-box: fill-box; transform-origin:
     if (confetti.length) confettiRaf = requestAnimationFrame(stepConfetti);
     else { confettiRaf = null; cctx.clearRect(0, 0, W, H); }
   }
-
-  /* ---------------- 10b. BACKGROUND MUSIC (YouTube, on repeat) ----------------
-     "Candlelight" by the Maccabeats plays on loop. Phones only allow music
-     after a tap, so it starts on the first tap anywhere (e.g. "Let's play!").
-     If a phone still blocks it, the card says to tap ▶ on the video once. */
-  const MUSIC_VIDEO_ID = 'qSJCSR4MuhU';
-  const MUSIC_KEY = 'chanukahBingo.music.v1';
-  const music = { want: readStore(MUSIC_KEY, true) !== false, player: null, ready: false, failed: false, playing: false };
-  const musicBtn = $('musicBtn');
-  const musicCard = $('musicCard');
-
-  function updateMusicUI() {
-    musicBtn.textContent = music.want ? '🎵 Music on' : '🎵 Music off';
-    musicBtn.setAttribute('aria-pressed', String(music.want));
-    musicCard.hidden = !music.want || music.failed;
-  }
-  function loadYouTube() {
-    if (window.YT && window.YT.Player) { createPlayer(); return; }
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); createPlayer(); };
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    tag.onerror = () => { music.failed = true; updateMusicUI(); };
-    document.head.appendChild(tag);
-  }
-  function createPlayer() {
-    if (music.player) return;
-    music.player = new YT.Player('ytPlayer', {
-      videoId: MUSIC_VIDEO_ID,
-      width: 208, height: 117,
-      playerVars: { loop: 1, playlist: MUSIC_VIDEO_ID, playsinline: 1, controls: 1, rel: 0, modestbranding: 1 },
-      events: {
-        onReady: () => { music.ready = true; try { music.player.setVolume(35); } catch { /* ignore */ } if (music.want && music.gestured) startMusic(); },
-        onStateChange: (e) => {
-          music.playing = e.data === YT.PlayerState.PLAYING;
-          if (music.playing) $('musicTip').hidden = true;
-          if (e.data === YT.PlayerState.ENDED && music.want) music.player.playVideo();   // loop
-        },
-        onError: () => { music.failed = true; updateMusicUI(); toast('The music couldn’t play here'); }
-      }
-    });
-  }
-  function startMusic() {
-    if (!music.want || !music.ready) return;
-    try { music.player.playVideo(); } catch { /* ignore */ }
-    // If the phone blocked it, show a hint to tap ▶ once
-    setTimeout(() => { if (music.want && !music.playing) $('musicTip').hidden = false; }, 1500);
-  }
-  function setMusic(on) {
-    music.want = on;
-    writeStore(MUSIC_KEY, on);
-    updateMusicUI();
-    if (on) startMusic();
-    else if (music.ready) { try { music.player.pauseVideo(); } catch { /* ignore */ } }
-  }
-  musicBtn.addEventListener('click', () => setMusic(!music.want));
-  $('musicCloseBtn').addEventListener('click', () => setMusic(false));
-  // First tap anywhere starts the music (phones require a tap)
-  ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
-    if (music.gestured) return;
-    music.gestured = true;
-    if (music.want) startMusic();
-  }, { capture: true, passive: true }));
-  updateMusicUI();
-  loadYouTube();
 
   /* ---------------- 11. EVENTS & INIT ---------------- */
   spinBtn.addEventListener('click', spin);
