@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!-- build 2026-12-06 extras -->
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -330,12 +329,12 @@ body.host .link-btn { color: var(--gold); }
 /* Players tab + dropdown (top-right, shared by everyone in the game) */
 .players-tab {
   position: fixed; z-index: 45; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
-  min-height: 48px; padding: 0 14px; border-radius: 14px; font-weight: 900;
+  min-height: 36px; padding: 0 9px; border-radius: 11px; font-weight: 900; font-size: .8rem;
   background: linear-gradient(135deg, #3a6cff, var(--royal)); color: #fff; border: 2px solid var(--gold);
   box-shadow: 0 6px 18px rgba(0,0,0,.4);
 }
 .players-panel {
-  position: fixed; z-index: 46; right: max(10px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 56px);
+  position: fixed; z-index: 46; right: max(10px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 44px);
   width: min(300px, calc(100vw - 20px)); max-height: 60vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
   background: rgba(8, 18, 60, .97); border: 2px solid var(--gold); border-radius: 16px; padding: 12px;
   box-shadow: 0 16px 40px rgba(0,0,0,.55);
@@ -656,9 +655,56 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
 @media (prefers-reduced-motion: reduce) {
   .flame, .spin-btn.pulse .dreidel, .modal .icon { animation: none; }
 }
+/* ===== Night-sky theme ===== */
+body.night {
+  background:
+    radial-gradient(ellipse at 50% 115%, rgba(255, 190, 80, .22), transparent 55%),
+    radial-gradient(ellipse at 20% 0%, rgba(70, 90, 200, .35), transparent 55%),
+    linear-gradient(180deg, #030716 0%, #071238 45%, #0d1f5c 100%);
+  background-attachment: fixed;
+}
+.night-sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+body.night .app, body.night .players-tab, body.night .menorah-btn { position: relative; z-index: 1; }
+body.night .players-tab, body.night .menorah-btn { position: absolute; }
+.night-sky .star { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255,255,255,.75); animation: twinkle var(--d) ease-in-out var(--delay) infinite; }
+.night-sky .star.gold { background: #ffe9a6; box-shadow: 0 0 8px 2px rgba(255,214,110,.8); }
+@keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.15); } }
+.night-sky .shooting { position: absolute; width: 140px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255,255,255,0), #fff); opacity: 0; transform: rotate(-24deg);
+  animation: shoot 9s ease-in 3s infinite; }
+@keyframes shoot { 0% { opacity: 0; translate: 0 0; } 2% { opacity: 1; } 8% { opacity: 0; translate: -340px 150px; } 100% { opacity: 0; translate: -340px 150px; } }
+.night-sky .moon { position: absolute; top: 15%; right: 5%; width: 34px; height: 34px; border-radius: 50%;
+  box-shadow: -7px 4px 0 1px #ffeeb8; filter: drop-shadow(0 0 14px rgba(255,236,170,.65)); transform: rotate(-20deg); }
+.big-menorah { position: absolute; left: 50%; top: 10px; width: min(74vw, 320px); transform: translateX(-50%); z-index: 0; pointer-events: none;
+  opacity: .24; filter: drop-shadow(0 0 22px rgba(255,200,90,.65)) drop-shadow(0 0 60px rgba(255,170,60,.35)); }
+.big-menorah .flame { animation: none !important; transform: none !important; }
+.big-menorah .halo { animation: none; opacity: .8; }
+@media (max-width: 700px) { .night-sky .moon { display: none; } }
+@keyframes halo { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+body.night .wheel-wrap { border-radius: 50%; box-shadow: 0 0 70px 6px rgba(255,200,90,.22); }
+@media (prefers-reduced-motion: reduce) { .night-sky .star, .night-sky .shooting, .big-menorah .flame { animation: none; } }
+
+
+body.night .menorah .flame, body.night .menorah .flame:nth-child(2n), body.night .menorah .flame:nth-child(3n) { animation: none !important; transform: none; }
+body.night .menorah .flame.just-lit { transform-box: fill-box; transform-origin: center bottom; animation: candle-pop .9s ease-out !important; }
+
+.players-tab .badge { font-size: .74rem; padding: 0 6px; }
+/* 6. Scrolling strip of the latest wins */
+.win-ticker { width: 100%; overflow: hidden; margin: 2px 0 10px; border-radius: 999px; background: rgba(4,10,40,.55);
+  border: 1px solid rgba(245,197,66,.55); box-shadow: inset 0 0 12px rgba(0,0,0,.35); position: relative; z-index: 1;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.win-ticker[hidden] { display: none; }
+.wt-track { display: inline-flex; white-space: nowrap; padding: 8px 0; animation: wt-scroll var(--wt-dur, 30s) linear infinite; }
+.wt-item { display: inline-flex; align-items: center; gap: 6px; padding: 0 18px; font-weight: 800; font-size: .95rem; color: #fff; }
+.wt-item b { color: var(--gold); }
+.wt-item .avatar { width: 22px; height: 22px; font-size: 10px; border-width: 1.5px; }
+.wt-item::after { content: '✦'; color: rgba(245,197,66,.7); margin-left: 18px; }
+@keyframes wt-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .wt-track { animation-duration: 90s; } }
+
 </style>
 </head>
-<body>
+<body class="night">
 <div class="app">
 
   <!-- ===================== HEADER ===================== -->
@@ -708,6 +754,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
         <p class="sub">Spin to win · Chag Sameach! ✡</p>
       </div>
     </div>
+    <div class="win-ticker" id="winTicker" hidden aria-label="Latest wins"><div class="wt-track" id="wtTrack"></div></div>
     <div class="toolbar">
       <span class="live-pill" id="livePill" hidden>⚪ Connecting…</span>
       <button class="btn player-chip" id="playerChip" type="button" title="Choose who is spinning">🎯 <span id="playerName">Pick a player</span></button>
@@ -2172,6 +2219,7 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     renderHostTotals();
     if (typeof renderGelt === 'function') renderGelt();
     if (typeof updateMenorah === 'function') updateMenorah();
+    if (typeof renderWinTicker === 'function') renderWinTicker();
 
     if (!state.history.length) {
       const li = document.createElement('li');
@@ -2637,6 +2685,24 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
     const key = 'chanukahBingo.awards.' + roundId();
     let seen = false; try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
     if (!seen) { try { localStorage.setItem(key, '1'); } catch (e) {} setTimeout(openAwards, 500); }
+  }
+
+  // 6. Latest wins scroll across the top
+  function renderWinTicker() {
+    const box = $('winTicker'), track = $('wtTrack');
+    if (!box || !track) return;
+    const recent = state.history.filter(h => h.name).slice().sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 8);
+    track.textContent = '';
+    if (!recent.length) { box.hidden = true; return; }
+    const one = () => recent.forEach((h, i) => {
+      const it = document.createElement('span'); it.className = 'wt-item';
+      const nm = document.createElement('b'); nm.textContent = h.name;
+      it.append(makeAvatar(h.name), nm, (i === 0 ? ' just won ' : ' won ') + withIcon(h.text) + (i === 0 ? ' 🎉' : ''));
+      track.appendChild(it);
+    });
+    one(); one();                                   // two copies make the loop seamless
+    track.style.setProperty('--wt-dur', Math.max(14, recent.length * 5) + 's');
+    box.hidden = false;
   }
 
   async function addPlayer(name, photo) {
@@ -3189,6 +3255,43 @@ textarea.field { min-height: 340px; resize: vertical; line-height: 1.5; font-siz
   sizeConfetti();
   requestAnimationFrame(loop);
 })();
+</script>
+<script>
+  // ===== Night sky: stars, moon, shooting star and a big glowing menorah =====
+  (function buildNightSky() {
+    if (!document.body.classList.contains('night')) return;
+    const sky = document.createElement('div'); sky.className = 'night-sky'; sky.setAttribute('aria-hidden', 'true');
+    const n = Math.round(Math.min(160, innerWidth * innerHeight / 5200));
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span');
+      s.className = 'star' + (Math.random() < .12 ? ' gold' : '');
+      const size = Math.random() < .85 ? 1 + Math.random() * 1.6 : 2.4 + Math.random() * 1.4;
+      s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 78}%;width:${size}px;height:${size}px;--d:${2 + Math.random() * 3.5}s;--delay:${-Math.random() * 5}s`;
+      sky.appendChild(s);
+    }
+    const sh = document.createElement('span'); sh.className = 'shooting'; sh.style.cssText = 'top:14%;right:-150px'; sky.appendChild(sh);
+    const moon = document.createElement('span'); moon.className = 'moon'; sky.appendChild(moon);
+    const small = document.querySelector('.menorah');
+    if (small) {
+      const big = small.cloneNode(true);
+      big.setAttribute('class', 'big-menorah');
+      big.querySelectorAll('.flame').forEach(f => f.classList.remove('unlit', 'just-lit'));
+      // soft glow halo around each flame
+      const ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'g');
+      [10, 26, 42, 58, 74, 90, 106, 122, 138].forEach((x, i) => {
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', x); c.setAttribute('cy', i === 4 ? 17 : 29); c.setAttribute('r', 9);
+        c.setAttribute('fill', 'rgba(255,210,110,.35)'); c.setAttribute('class', 'halo');
+        c.style.animationDelay = (-i * .3) + 's'; g.appendChild(c);
+      });
+      big.insertBefore(g, big.firstChild.nextSibling);
+      big.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      // no stand: just the branches, candles and flames floating behind the title
+      big.querySelectorAll('rect').forEach(r => { const y = +r.getAttribute('y'); if (y >= 40) r.remove(); });
+      document.body.appendChild(big);
+    }
+    document.body.prepend(sky);
+  })();
 </script>
 </body>
 </html>
